@@ -1,6 +1,6 @@
 # SSDL: Single-Screen Specification Definition Language
 
-**Version:** 1.1.0
+**Version:** 1.2.0
 **Artifact type:** Markdown specification
 **Purpose:** Define a compact, expressive, text-first format for specifying a single mobile app screen, including UI/UX, layout hints, component nesting, business logic, state behavior, lifecycle, permissions, animations, navigation, data/API contracts, analytics, accessibility, errors, and acceptance criteria.
 
@@ -730,9 +730,20 @@ Concise example:
 | `Txt` | Static text |
 | `RichTxt` | Rich/formatted text |
 | `Img` | Image |
+| `Thumbnail` | Small image with lazy loading and placeholder fallback |
 | `Icon` | Icon |
 | `Avatar` | User/profile image |
-| `Badge` | Small label/status marker |
+| `Badge` | Small text label/status marker |
+| `NumberBadge` | Count bubble — notification dot with a numeric value (99+) |
+| `Tag` | Inline removable label; pill/chip shape — filter tags, category labels, selected items |
+| `StatusIndicator` | Colored presence dot — online, offline, busy, away |
+| `Rating` | Read-only star/heart/thumb score display |
+| `Stat` | Single KPI block — large number + label + optional trend |
+| `PriceTag` | Formatted price with optional strikethrough original price |
+| `QRCode` | Display-only QR code generated from a value |
+| `Lottie` | JSON-driven animation — success bursts, empty state illustrations, loading delight |
+| `MapView` | Embedded interactive or static map |
+| `DragHandle` | Visual drag affordance — bottom sheet grab bar, reorderable list handle |
 | `Divider` | Visual divider |
 | `Spacer` | Flexible empty space |
 
@@ -743,15 +754,27 @@ Concise example:
 | `Input` | Text input |
 | `Pwd` | Password input |
 | `TextArea` | Multiline input |
-| `Search` | Search input |
+| `Search` | Search input field (no cancel/filter chrome — use `SearchBar` for the full UI) |
+| `OTPInput` | Fixed-length segmented code entry — SMS verify, 2FA, PIN |
+| `PhoneInput` | Phone number field with integrated country code picker |
+| `TagInput` | Multi-value freeform entry with removable chips — email recipients, tags |
+| `QuantityInput` | Inline +/- styled quantity selector — e-commerce, cart; distinct from `Stepper` which is generic |
+| `LocationInput` | Address/place autocomplete field — Google Places style |
+| `RichTextEditor` | Formatted text authoring with toolbar — bold, italic, lists, links |
 | `Chk` | Checkbox |
 | `Radio` | Radio button |
 | `Switch` | Toggle |
+| `SegmentedControl` | Mutually exclusive inline option switcher — sets a value, not triggers an action. Platform: `UISegmentedControl` (iOS) / `ChipGroup` or `TabLayout` (Android) / `@react-native-segmented-control/segmented-control` (RN) |
+| `ToggleGroup` | Group of toggle buttons where one or more can be active — filter bars, multi-select chip sets |
 | `Select` | Picker/dropdown |
 | `Slider` | Range/value slider |
 | `Stepper` | Increment/decrement control |
-| `DatePicker` | Date selector |
-| `FilePicker` | File/image selector |
+| `DatePicker` | Date-only selector |
+| `TimePicker` | Time-only selector |
+| `DateTimePicker` | Combined date and time selector |
+| `ColorPicker` | Color selection — hex, RGB, HSL, or palette |
+| `Scanner` | Camera QR/barcode capture trigger |
+| `FilePicker` | File/image selector from device library |
 
 ### 16.3 Action components
 
@@ -761,21 +784,34 @@ Concise example:
 | `IconBtn` | Icon button |
 | `Link` | Tappable text/link |
 | `MenuBtn` | Button opening a menu |
-| `FAB` | Floating action button |
+| `FAB` | Floating action button — single primary action |
+| `SpeedDial` | FAB that expands into a set of sub-action buttons — Material Design pattern |
+| `ContextMenu` | Long-press or right-click contextual action list anchored to a component |
 
 ### 16.4 Feedback components
 
 | Type | Meaning |
 |---|---|
 | `Banner` | Inline/global message |
-| `Toast` | Temporary message |
-| `Snackbar` | Temporary bottom message/action |
-| `Spinner` | Loading indicator |
-| `Skeleton` | Loading placeholder |
-| `Progress` | Progress indicator |
-| `Modal` | Modal dialog |
-| `Sheet` | Bottom sheet |
-| `Tooltip` | Helper overlay |
+| `NetworkBanner` | Offline/reconnecting persistent notice — always visible while condition holds |
+| `Toast` | Temporary auto-dismissing message |
+| `Snackbar` | Temporary bottom message with optional action |
+| `Spinner` | Indeterminate loading indicator |
+| `InlineLoader` | Small spinner scoped to a list item, card, or button area |
+| `Skeleton` | Loading placeholder for a content region |
+| `Progress` | Progress indicator — use `style: linear` for a track bar or `style: circular` for a ring; use `indeterminate: true` when progress is unknown |
+| `StepIndicator` | Step/page progress — dots, numbers, or bars indicating position in a funnel or onboarding flow |
+| `EmptyState` | Structured zero-data region — illustration + title + body + CTA |
+| `ErrorState` | Structured error region — same shape as `EmptyState` but semantically distinct |
+| `LoadingOverlay` | Full-screen blocking spinner with optional message and cancel |
+| `PullRefreshIndicator` | Visual indicator shown during an active pull-to-refresh gesture |
+| `Modal` | General-purpose modal dialog |
+| `DialogBox` | Simple message dialog — title + message + one or two action buttons; more constrained than `Modal` |
+| `ConfirmDialog` | Destructive two-button confirmation — title + message + confirm (destructive) + cancel |
+| `ActionSheet` | Option list presented as an overlay — iOS action sheet / Android bottom option menu |
+| `Sheet` | Bottom sheet content container |
+| `Popover` | Anchored floating panel — can contain interactive content; distinct from `Tooltip` which is read-only |
+| `Tooltip` | Read-only helper text anchored to a component |
 
 ### 16.5 Layout components
 
@@ -784,18 +820,35 @@ Concise example:
 | `Container` | Generic parent |
 | `SafeArea` | Safe-area-aware wrapper |
 | `Scroll` | Scrollable container |
+| `PullToRefresh` | Refresh trigger wrapper around a `Scroll` — declares pull gesture and refresh handler |
 | `VStack` | Vertical stack |
 | `HStack` | Horizontal stack |
+| `WrapStack` | Horizontal stack that wraps items to the next line — chip groups, tag clouds, flexible button rows |
 | `ZStack` | Layered stack |
-| `Grid` | Grid layout |
+| `Grid` | Regular-column grid layout |
+| `Masonry` | Irregular-column grid — Pinterest-style; column count with variable item heights |
 | `Card` | Grouped content container |
 | `Section` | Semantic content group |
+| `FormGroup` | Logical grouping of related form fields with a shared section label, helper text, and error state |
 | `Header` | Top region |
+| `NavBar` | Top navigation bar — title, leading back/menu action, trailing actions |
+| `StickyHeader` | Collapsing/parallax header that pins at the top on scroll; transitions to a compact `NavBar` |
 | `Footer` | Bottom region |
+| `TabBar` | Bottom tab navigation container — holds `TabItem` components |
+| `TabItem` | Individual tab within `TabBar` or `Tabs` — label, icon, badge count, selected state |
+| `Drawer` | Side navigation panel — slides in from left or right edge |
+| `DrawerItem` | Individual item within a `Drawer` |
 | `Overlay` | Overlay layer |
-| `List` | List container |
+| `List` | Flat list container |
 | `ListItem` | List row/item |
-| `Tabs` | Tab set |
+| `SectionList` | Grouped list with sticky section headers — contacts A–Z, grouped settings |
+| `Table` | Columnar data grid — sortable, frozen columns, optional row selection |
+| `Tabs` | Inline tab set within a screen (content switching, not navigation) |
+| `Accordion` | Expandable/collapsible section with a tappable header |
+| `Collapsible` | Generic show/hide wrapper — no built-in header affordance; use when you supply your own trigger |
+| `Carousel` | Horizontal pageable item strip — partial peek of adjacent items, snap-to-item |
+| `Pager` | Full-bleed swipeable pages — items fill the viewport; no peek |
+| `SearchBar` | Full search UI with input, cancel button, and optional filter affordance; wraps `Search` input |
 
 ---
 
@@ -853,6 +906,58 @@ TransitionDirective   := "transition:" "shared(" SharedElementKey ")"      // se
 EventDirective        := "on" EventName ":" Effect ["when" Condition]
 ChildrenDirective     := "children:" "[" ComponentId* "]"
 AccessibilityDirective:= "a11y:" AccessibilityExpr
+
+// Component-specific directives (see §16a for per-component usage)
+LottieDirective       := ("source:" String) | ("autoplay:" Boolean) | ("loop:" Boolean)
+                       | ("speed:" Number) | ("progress:" FieldId)
+MapDirective          := ("center:" LatLng) | ("zoom:" ZoomToken) | ("markers:" FieldId)
+                       | ("interactive:" Boolean)
+OTPDirective          := ("length:" Integer) | ("mask:" Boolean)
+PhoneDirective        := ("default_country:" CountryCode) | ("allowed_countries:" "[" CountryCode+ "]")
+SegmentedDirective    := "segments:" "[" SegmentDef+ "]"
+ToggleGroupDirective  := ("options:" "[" ToggleOption+ "]") | ("selection:" SelectionMode)
+TagInputDirective     := ("max_tags:" Integer) | ("suggestions:" FieldId)
+LocationDirective     := ("bias_country:" CountryCode) | ("result_types:" LocationResultType)
+ColorPickerDirective  := ("mode:" ColorMode) | ("palette:" "[" HexColor+ "]")
+ScannerDirective      := ("formats:" "[" BarcodeFormat+ "]") | ("overlay_hint:" String)
+RichTextDirective     := ("toolbar:" "[" RichTextTool+ "]")
+CarouselDirective     := ("peek:" SpacingToken) | ("snap:" Boolean) | ("indicator:" Boolean)
+PagerDirective        := ("pages:" "[" ComponentId+ "]") | ("orientation:" Orientation) | ("current:" FieldId)
+SectionListDirective  := ("sections:" FieldId) | ("section_header:" ComponentId) | ("sticky_headers:" Boolean)
+TableDirective        := ("columns:" "[" ColumnDef+ "]") | ("sortable:" Boolean) | ("frozen_columns:" Integer)
+AccordionDirective    := ("items:" FieldId) | ("allow_multiple:" Boolean)
+CollapsibleDirective  := ("open:" Condition) | ("on toggle:" Effect)
+DrawerDirective       := ("side:" DrawerSide) | ("gesture_enabled:" Boolean) | ("overlay:" Boolean)
+NavBarDirective       := ("title:" String) | ("left:" ComponentId) | ("right:" "[" ComponentId+ "]")
+                       | ("large_title:" Boolean) | ("translucent:" Boolean)
+TabBarDirective       := ("items:" "[" ComponentId+ "]")
+SpeedDialDirective    := ("actions:" "[" SpeedDialAction+ "]") | ("direction:" Direction)
+ContextMenuDirective  := ("items:" "[" ContextMenuItem+ "]") | ("trigger:" ContextTrigger)
+ActionSheetDirective  := ("title:" String) | ("message:" String) | ("actions:" "[" SheetAction+ "]") | ("cancel_label:" String)
+DialogDirective       := ("title:" String) | ("message:" String) | ("confirm_label:" String)
+                       | ("cancel_label:" String) | ("destructive:" Boolean)
+EmptyStateDirective   := ("illustration:" String) | ("title:" String) | ("body:" String) | ("cta:" CTAExpr)
+ProgressDirective     := ("style:" ProgressStyle) | ("value:" NumberOrField) | ("max:" Number) | ("indeterminate:" Boolean)
+StepIndicatorDirective:= ("steps:" Integer) | ("current:" NumberOrField) | ("style:" StepStyle)
+LoadingOverlayDir     := ("message:" String) | ("cancelable:" Boolean)
+PullToRefreshDir      := ("refreshing:" FieldIdOrState)
+NetworkBannerDir      := ("offline_msg:" String) | ("reconnecting_msg:" String)
+StickyHeaderDir       := ("collapse_height:" SizeToken) | ("expanded_content:" ComponentId)
+                       | ("collapsed_content:" ComponentId) | ("parallax:" Boolean)
+MasonryDirective      := ("columns:" Integer)
+WrapStackDirective    := "row_gap:" SpacingToken
+FormGroupDirective    := ("required:" Boolean)
+PriceTagDirective     := ("amount:" NumberOrField) | ("currency:" String) | ("original:" NumberOrField)
+StatDirective         := ("trend:" TrendDir) | ("trend_value:" StringOrField)
+NumberBadgeDirective  := ("count:" NumberOrField) | ("max:" Integer)
+StatusIndicatorDir    := ("status:" StatusValue) | ("color:" String)
+QRCodeDirective       := ("value:" String) | ("error_correction:" ECLevel)
+ThumbnailDirective    := ("src:" String) | ("fallback:" String) | ("aspect:" AspectRatio)
+PopoverDirective      := ("anchor:" ComponentId) | ("placement:" PopoverPlacement)
+                       | ("dismiss_on_outside_tap:" Boolean)
+SearchBarDirective    := ("show_filter:" Boolean) | ("autofocus:" Boolean)
+TagDirective          := ("removable:" Boolean) | ("style:" TagStyle)
+RatingDirective       := ("value:" NumberOrField) | ("max:" Integer) | ("style:" RatingStyle)
 ```
 
 ---
@@ -2773,6 +2878,7 @@ META {
   status: ready
   last_updated: 2026-05-31
   changelog: {
+    v1.2.0: "Add 53 new component types across §16 and §16a — content (Tag, Rating, NumberBadge, StatusIndicator, Thumbnail, PriceTag, Stat, QRCode, Lottie, MapView, DragHandle), input (OTPInput, PhoneInput, TagInput, QuantityInput, LocationInput, TimePicker, DateTimePicker, ColorPicker, RichTextEditor, Scanner, SegmentedControl, ToggleGroup), action (SpeedDial, ContextMenu), feedback (ActionSheet, EmptyState, ErrorState, Popover, ConfirmDialog, DialogBox, StepIndicator, LoadingOverlay, NetworkBanner, InlineLoader, PullRefreshIndicator), layout (NavBar, TabBar, TabItem, Drawer, DrawerItem, StickyHeader, Carousel, Pager, Masonry, SectionList, Table, SearchBar, Accordion, Collapsible, WrapStack, FormGroup, PullToRefresh). Progress gains style: linear/circular. Component directives in §16a. Vocabulary §48.11-48.23. LINT-033-041."
     v1.1.0: "Unified on event: syntax, screen.view lifecycle vocabulary, cross-field and async validation, animation easing and chaining, A11Y roles, analytics dedup/consent, expanded input directives, initial: state declaration, feature flag fallback:, traceability guidance"
     v1.0.0: "Add rate-limit, server-error, and session-expiry coverage"
   }
@@ -3778,6 +3884,134 @@ transition: shared(<key>)
 
 Use `transition: shared(<key>)` on a component to declare it participates in a shared-element transition. The `<key>` string must match the declaration on the corresponding component in the destination screen. Both source and destination screens must declare the same key; mismatched keys produce no animation. See §32.2 for ANIMATION-level declaration.
 
+### 48.11 Map zoom levels
+
+```txt
+street           // Individual buildings visible
+neighborhood     // Blocks and streets
+city             // City overview
+region           // State/county level
+country          // Country overview
+```
+
+### 48.12 Scanner formats
+
+```txt
+qr               // QR code
+code128          // Code 128 barcode
+ean13            // EAN-13 / UPC barcode
+pdf417           // PDF417 stacked barcode (boarding passes, IDs)
+data_matrix      // Data Matrix
+aztec            // Aztec code
+all              // Attempt all supported formats
+```
+
+### 48.13 Status values
+
+```txt
+online
+offline
+busy
+away
+do_not_disturb
+custom           // Use color: to specify
+```
+
+### 48.14 Drawer sides
+
+```txt
+left
+right
+```
+
+### 48.15 Popover placement
+
+```txt
+top
+bottom
+left
+right
+auto             // Platform picks the best placement based on available space
+```
+
+### 48.16 Step indicator styles
+
+```txt
+dots             // Filled/unfilled circles
+numbers          // Numbered circles
+bars             // Segmented horizontal bars
+progress_bar     // Single linear bar showing completion fraction
+```
+
+### 48.17 Color picker modes
+
+```txt
+hex              // Single hex input
+rgb              // Red/green/blue sliders
+hsl              // Hue/saturation/lightness sliders
+hsb              // Hue/saturation/brightness sliders
+palette          // Fixed set of swatches from palette:
+```
+
+### 48.18 Tag styles
+
+```txt
+filled           // Solid background color (default)
+outline          // Border only, transparent background
+ghost            // No border, muted background
+tonal            // Lightly tinted background matching the color token
+```
+
+### 48.19 Rating styles
+
+```txt
+star             // Five-star rating (default)
+heart            // Heart icons
+thumb            // Thumbs up/down binary
+```
+
+### 48.20 Table column definition
+
+A column definition inside `columns:`:
+
+```ssdl
+{ id: col_id, header: "Display Name", width: SizeToken, sortable: true, frozen: false }
+```
+
+| Field | Meaning |
+|---|---|
+| `id` | Unique column key — used in `on sort:` payload |
+| `header` | Visible column heading |
+| `width` | Size token or `fill` for remaining space |
+| `sortable` | Boolean — column header tappable for sort |
+| `frozen` | Boolean — column stays fixed on horizontal scroll |
+
+### 48.21 Progress styles
+
+```txt
+linear           // Horizontal track bar
+circular         // Ring or donut
+```
+
+### 48.22 Aspect ratio tokens
+
+```txt
+square           // 1:1
+wide             // 16:9
+portrait         // 3:4
+tall             // 9:16
+auto             // Natural content size
+```
+
+### 48.23 QR error correction levels
+
+```txt
+L    // ~7% data recovery
+M    // ~15% data recovery (default)
+Q    // ~25% data recovery
+H    // ~30% data recovery — use when QR may be partially obscured
+```
+
 ---
 
 ## 49. Ambiguity and conflict-resolution rules
@@ -3936,6 +4170,15 @@ LINT-032: Every entry in ACTORS.systems must correspond to an API or DATA sectio
 LINT-026: Derived fields (==>) must not form circular dependencies; each derived field's dependency graph must be acyclic.
 LINT-027: STATES must declare initial: when STATE_TRANSITIONS is present; the declared initial state must be defined in STATES.
 LINT-028: ANALYTICS.privacy.consent must be present when ANALYTICS.privacy block is required (auth/payment/personal-data screens).
+LINT-033: OTPInput must declare length:.
+LINT-034: Carousel and Pager must declare on page_change: or explicitly annotate // on page_change: not tracked.
+LINT-035: NavBar must declare title:.
+LINT-036: TabBar must declare items: and on tab_change:.
+LINT-037: EmptyState and ErrorState must declare title: and cta:.
+LINT-038: Progress must declare value: or indeterminate: true; declaring neither is a spec error.
+LINT-039: PullToRefresh must declare on refresh: and refreshing: bound to a model field or state.
+LINT-040: Scanner must declare on scan: and have a corresponding PERMISSIONS.camera entry.
+LINT-041: MapView with interactive: true displaying user location must have a PERMISSIONS.location.when_in_use entry.
 ```
 
 ---
