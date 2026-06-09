@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nyange Mobile - Prototype v2</title>
+  <link rel="stylesheet" href="https://ka-f.webawesome.com/webawesome@3.8.0/styles/webawesome.css" />
+  <link rel="stylesheet" href="css/app.css" />
+  <script type="module" src="https://ka-f.webawesome.com/webawesome@3.8.0/webawesome.loader.js"></script>
+  <script src="https://unpkg.com/mithril/mithril.min.js"></script>
+</head>
+<body>
+  <div id="dev-panel"></div>
+  <div id="app"></div>
+
+  <!-- Shared Infrastructure -->
+  <script src="js/mock-data.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/router.js"></script>
+
+  <!-- Components -->
+  <script src="js/components/PhoneFrame.js"></script>
+  <script src="js/components/TopBar.js"></script>
+  <script src="js/components/BottomNav.js"></script>
+  <script src="js/components/DevPanel.js"></script>
+  <script src="js/components/shared/StatusBadge.js"></script>
+  <script src="js/components/shared/EmptyState.js"></script>
+  <script src="js/components/shared/SkeletonList.js"></script>
+  <script src="js/components/shared/ErrorBanner.js"></script>
+  <script src="js/components/shared/ConfirmDialog.js"></script>
+
+  <!-- Auth Screens -->
+  <script src="js/screens/auth/PhoneEntry.js"></script>
+  <script src="js/screens/auth/OTPVerify.js"></script>
+
+  <!-- Home -->
+  <script src="js/screens/home/Dashboard.js"></script>
+
+  <!-- Catalog -->
+  <script src="js/screens/catalog/ProductList.js"></script>
+  <script src="js/screens/catalog/ProductDetail.js"></script>
+
+  <!-- Orders -->
+  <script src="js/screens/orders/Cart.js"></script>
+  <script src="js/screens/orders/Checkout.js"></script>
+  <script src="js/screens/orders/Confirmation.js"></script>
+  <script src="js/screens/orders/MyOrders.js"></script>
+  <script src="js/screens/orders/CustomerDetail.js"></script>
+  <script src="js/screens/orders/PendingPool.js"></script>
+  <script src="js/screens/orders/PendingPreview.js"></script>
+  <script src="js/screens/orders/ClaimedList.js"></script>
+  <script src="js/screens/orders/ClaimedDetail.js"></script>
+
+  <!-- Delivery -->
+  <script src="js/screens/delivery/MyTasks.js"></script>
+  <script src="js/screens/delivery/TaskQueue.js"></script>
+  <script src="js/screens/delivery/TaskDetail.js"></script>
+  <script src="js/screens/delivery/PickupConfirm.js"></script>
+  <script src="js/screens/delivery/Complete.js"></script>
+  <script src="js/screens/delivery/Failure.js"></script>
+
+  <!-- Inventory -->
+  <script src="js/screens/inventory/StockLevels.js"></script>
+  <script src="js/screens/inventory/MovementHistory.js"></script>
+  <script src="js/screens/inventory/StockAdjustment.js"></script>
+
+  <!-- Sales -->
+  <script src="js/screens/sales/WalkIn.js"></script>
+  <script src="js/screens/sales/WalkInConfirmation.js"></script>
+  <script src="js/screens/sales/WalkInHistory.js"></script>
+
+  <!-- Cash -->
+  <script src="js/screens/cash/ReceiptsList.js"></script>
+  <script src="js/screens/cash/ReceiptDetail.js"></script>
+  <script src="js/screens/cash/Ledger.js"></script>
+  <script src="js/screens/cash/ReportsList.js"></script>
+  <script src="js/screens/cash/ReportNew.js"></script>
+  <script src="js/screens/cash/ReportSubmitted.js"></script>
+  <script src="js/screens/cash/ReportAccept.js"></script>
+  <script src="js/screens/cash/ReconcileEmpties.js"></script>
+
+  <!-- Notifications -->
+  <script src="js/screens/notifications/Inbox.js"></script>
+  <script src="js/screens/notifications/Detail.js"></script>
+
+  <!-- Profile -->
+  <script src="js/screens/profile/MyProfile.js"></script>
+
+  <!-- Admin -->
+  <script src="js/screens/admin/OutletsList.js"></script>
+  <script src="js/screens/admin/OutletDetail.js"></script>
+  <script src="js/screens/admin/OutletEdit.js"></script>
+  <script src="js/screens/admin/OutletCreate.js"></script>
+  <script src="js/screens/admin/CatalogVendors.js"></script>
+  <script src="js/screens/admin/CatalogVendorEdit.js"></script>
+  <script src="js/screens/admin/CatalogProducts.js"></script>
+  <script src="js/screens/admin/CatalogProductEdit.js"></script>
+  <script src="js/screens/admin/UserLookup.js"></script>
+  <script src="js/screens/admin/UserDetail.js"></script>
+  <script src="js/screens/admin/PermissionGrants.js"></script>
+  <script src="js/screens/admin/EffectivePermissions.js"></script>
+  <script src="js/screens/admin/GrantPermission.js"></script>
+
+  <!-- App Mount -->
+  <script src="js/app.js"></script>
+
+  <!-- Dev Panel Mount -->
+  <script>
+    m.mount(document.getElementById('dev-panel'), { view: function() { return m(DevPanel); } });
+  </script>
+</body>
+</html>
