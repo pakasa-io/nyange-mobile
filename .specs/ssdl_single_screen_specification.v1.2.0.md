@@ -852,6 +852,1209 @@ Concise example:
 
 ---
 
+## 16a. Component-specific directives and examples
+
+This section documents directives, A11Y defaults, and SSDL examples for every non-trivial component added in v1.2.0. Standard directives (`pos`, `size`, `bind`, `visible_when`, `on tap`, `a11y`, etc.) always apply. Only component-specific additions are listed per entry.
+
+---
+
+### 16a.1 Lottie
+
+| Directive | Meaning |
+|---|---|
+| `source:` | Path or asset key to the `.json` Lottie file |
+| `autoplay:` | Boolean — start playing when visible |
+| `loop:` | Boolean — repeat indefinitely |
+| `speed:` | Playback multiplier — default `1.0` |
+| `progress:` | Bind to a `$field` (0.0–1.0) to scrub manually |
+| `on complete:` | Action fired when a non-looping animation finishes |
+
+**A11Y default role:** `none` (decorative). Override with `image` if the animation is the primary content.
+**Reduced motion:** always provide a `reduced_motion` alternative in `ANIMATION` — substitute a static `Img` or `none`.
+
+```ssdl
+#success_burst: Lottie {
+  in: #screen
+  pos: parent.center
+  size: w:xl h:xl
+  source: "animations/login_success.json"
+  autoplay: true
+  loop: false
+  speed: 1.0
+  visible_when: @success
+  on complete: nav Home
+}
+```
+
+---
+
+### 16a.2 MapView
+
+| Directive | Meaning |
+|---|---|
+| `center:` | Initial map center — `{ lat, lng }` or `$field` |
+| `zoom:` | Initial zoom — `street`, `neighborhood`, `city`, `region`, `country` (§48.11) |
+| `markers:` | Bound collection; each item rendered as a map pin |
+| `interactive:` | Boolean — allow pan/zoom/tap; `false` for static display |
+| `on region_change:` | Action fired when user pans or zooms |
+| `on marker_tap:` | Action fired when a marker is tapped |
+
+**A11Y default role:** `image`. Describe the region in `a11y:`.
+**Permissions:** displaying user location requires `PERMISSIONS.location.when_in_use` (LINT-041).
+
+```ssdl
+#delivery_map: MapView {
+  in: #content
+  size: w:fill h:xl
+  center: $order.delivery_location
+  zoom: neighborhood
+  markers: $order.route_pins
+  interactive: false
+  a11y: "Delivery route map"
+}
+```
+
+---
+
+### 16a.3 Rating
+
+| Directive | Meaning |
+|---|---|
+| `value:` | Score — Number or `$field` |
+| `max:` | Maximum (default `5`) |
+| `style:` | `star` (default) / `heart` / `thumb` |
+
+**A11Y default role:** `text` — announce as `"{value} out of {max} stars"`.
+
+```ssdl
+#product_rating: Rating {
+  in: #product_header
+  value: $product.avg_rating
+  max: 5
+  style: star
+  size: sm
+  a11y: "{$product.avg_rating} out of 5 stars"
+}
+```
+
+---
+
+### 16a.4 Tag
+
+| Directive | Meaning |
+|---|---|
+| `label:` | Tag text — copy key or inline string |
+| `removable:` | Boolean — show remove affordance |
+| `style:` | `filled` / `outline` / `ghost` / `tonal` — see §48.18 |
+| `on remove:` | Action when user taps the remove affordance |
+
+**A11Y default role:** `button` when `removable: true`; `text` otherwise.
+
+```ssdl
+#category_tag: Tag {
+  in: #filter_row
+  label: $category.name
+  style: tonal
+  removable: true
+  on remove: removeFilter($category)
+  a11y: "{$category.name}, remove filter"
+}
+```
+
+---
+
+### 16a.5 NumberBadge
+
+| Directive | Meaning |
+|---|---|
+| `count:` | Number or `$field` |
+| `max:` | Display cap — counts above this show as `{max}+` (default `99`) |
+
+**A11Y default role:** `text` — announce the full count, not the capped display.
+
+```ssdl
+#notif_badge: NumberBadge {
+  pos: overlay(#notif_icon, top.right)
+  count: $notifications.unread_count
+  max: 99
+  visible_when: $notifications.unread_count > 0
+  a11y: "{$notifications.unread_count} unread notifications"
+}
+```
+
+---
+
+### 16a.6 StatusIndicator
+
+| Directive | Meaning |
+|---|---|
+| `status:` | `online` / `offline` / `busy` / `away` / `do_not_disturb` / `custom` |
+| `label:` | Optional visible label alongside the dot |
+| `color:` | Override dot color when `status: custom` |
+
+**A11Y default role:** `text` with label `"{status}"`.
+
+```ssdl
+#user_status: StatusIndicator {
+  pos: overlay(#avatar, bottom.right)
+  status: $user.presence_status
+  size: xs
+  a11y: "{$user.name} is {$user.presence_status}"
+}
+```
+
+---
+
+### 16a.7 Stat
+
+| Directive | Meaning |
+|---|---|
+| `value:` | Primary number — Number, Money, or `$field` |
+| `label:` | Descriptor below the value |
+| `trend:` | `up` / `down` / `neutral` — see §48.24 |
+| `trend_value:` | Trend magnitude text — `"+12%"` or `$field` |
+
+**A11Y default role:** `text`.
+
+```ssdl
+#revenue_stat: Stat {
+  in: #dashboard_row
+  value: $metrics.revenue
+  label: "Revenue this month"
+  trend: up
+  trend_value: $metrics.revenue_change_pct
+  style: heading_lg
+}
+```
+
+---
+
+### 16a.8 PriceTag
+
+| Directive | Meaning |
+|---|---|
+| `amount:` | Current price — Money or `$field` |
+| `currency:` | ISO code or symbol (default: app locale) |
+| `original:` | Strikethrough original price — shown when present |
+
+**A11Y default role:** `text` — announce as `"{amount}, was {original}"` when `original:` is set.
+
+```ssdl
+#item_price: PriceTag {
+  in: #product_card
+  amount: $product.sale_price
+  original: $product.list_price
+  style: label_lg
+  a11y: "{$product.sale_price}, was {$product.list_price}"
+}
+```
+
+---
+
+### 16a.9 Thumbnail
+
+| Directive | Meaning |
+|---|---|
+| `src:` | Image URL or `$field` |
+| `fallback:` | Image shown while loading or on error |
+| `aspect:` | `square` / `wide` / `portrait` / `tall` / `auto` (§48.22) |
+
+**A11Y default role:** `image`.
+
+```ssdl
+#order_thumb: Thumbnail {
+  in: #order_row
+  src: $order.image_url
+  fallback: "images/placeholder_product.png"
+  aspect: square
+  size: md
+  a11y: "{$order.product_name} product image"
+}
+```
+
+---
+
+### 16a.10 QRCode
+
+| Directive | Meaning |
+|---|---|
+| `value:` | String encoded in the QR |
+| `size:` | Standard size tokens |
+| `error_correction:` | `L` / `M` (default) / `Q` / `H` (§48.23) |
+
+**A11Y default role:** `image` — always provide `a11y:` describing what the code represents.
+
+```ssdl
+#payment_qr: QRCode {
+  in: #payment_section
+  value: $payment.qr_payload
+  size: xl
+  error_correction: M
+  a11y: "QR code for payment — scan with your banking app"
+}
+```
+
+---
+
+### 16a.11 DragHandle
+
+No component-specific directives. Pair with `behavior: drag_to_reorder` on the parent or `behavior: swipe_to_dismiss` on a containing `Sheet`.
+
+**A11Y default role:** `button` with label `"Drag to reorder"` or `"Drag to resize"`.
+
+```ssdl
+#sheet_handle: DragHandle {
+  in: #bottom_sheet
+  pos: top.center
+  size: w:md h:xxs
+  a11y: "Drag to resize panel"
+}
+```
+
+---
+
+### 16a.12 OTPInput
+
+| Directive | Meaning |
+|---|---|
+| `length:` | Cell count — required (LINT-033) |
+| `mask:` | Boolean — obscure digits |
+| `autocomplete: one_time_code` | Required for SMS autofill on iOS and Android |
+| `on complete:` | Action fired when all cells are filled |
+
+**A11Y default role:** `textfield` with label `"One-time code, {length} digits"`.
+
+```ssdl
+#otp_input: OTPInput {
+  in: #form
+  length: 6
+  mask: false
+  autocomplete: one_time_code
+  keyboard: number
+  bind: $otp_code
+  on complete: verifyOTP()
+  a11y: "Verification code, 6 digits"
+}
+```
+
+---
+
+### 16a.13 PhoneInput
+
+| Directive | Meaning |
+|---|---|
+| `default_country:` | ISO 3166-1 alpha-2 code — pre-selected country |
+| `allowed_countries:` | Restrict picker to listed countries |
+| `bind:` | Binds to a `Phone` field; value includes country code |
+
+**A11Y default role:** `textfield`.
+
+```ssdl
+#phone_input: PhoneInput {
+  in: #form
+  label: copy.profile.phone_label
+  bind: $phone_number
+  default_country: $user.country_code
+  keyboard: phone
+  autocomplete: phone
+  a11y: "Phone number, required"
+}
+```
+
+---
+
+### 16a.14 TagInput
+
+| Directive | Meaning |
+|---|---|
+| `max_tags:` | Maximum number of tags |
+| `suggestions:` | Bound collection for autocomplete |
+| `bind:` | Binds to `Array(String)` or `Array(Object)` |
+| `on tag_add:` | Action when a tag is added |
+| `on tag_remove:` | Action when a tag is removed |
+
+**A11Y default role:** `textfield`.
+
+```ssdl
+#recipients_input: TagInput {
+  in: #compose_form
+  label: "To"
+  bind: $recipients
+  suggestions: $contact_suggestions
+  max_tags: 20
+  keyboard: email
+  on tag_add: validateRecipient($tag)
+  on tag_remove: removeRecipient($tag)
+}
+```
+
+---
+
+### 16a.15 QuantityInput
+
+| Directive | Meaning |
+|---|---|
+| `bind:` | Binds to an `Integer` field |
+| `min:` | Minimum value (default `0`) |
+| `max:` | Maximum value |
+| `step:` | Increment size (default `1`) |
+
+**A11Y default role:** `adjustable` — announce as `"Quantity, {value}"`. When the user adjusts the value, announce the new value. Minimum and maximum values should be announced when limits are reached: `"Minimum quantity reached"` / `"Maximum quantity reached"`.
+
+```ssdl
+#qty_input: QuantityInput {
+  in: #cart_row
+  bind: $item.quantity
+  min: 1
+  max: $item.stock_count
+  a11y: "Quantity, {$item.quantity}"
+}
+```
+
+---
+
+### 16a.16 LocationInput
+
+| Directive | Meaning |
+|---|---|
+| `bias_country:` | ISO country code — biases results |
+| `result_types:` | `address` / `city` / `region` / `establishment` / `all` — see §48.27 |
+| `bind:` | Binds to `Object({ address, lat, lng })` |
+
+**A11Y default role:** `textfield`.
+**Permissions:** no location permission needed — results come from a search API, not the device sensor.
+
+```ssdl
+#delivery_address: LocationInput {
+  in: #checkout_form
+  label: copy.checkout.delivery_address
+  bind: $delivery_location
+  bias_country: $user.country
+  result_types: address
+  placeholder: "Enter delivery address"
+}
+```
+
+---
+
+### 16a.17 SegmentedControl
+
+| Directive | Meaning |
+|---|---|
+| `segments:` | Array of `{ label, value }` or bound collection |
+| `bind:` | Binds to a field — value matches the selected segment's `value` |
+
+**A11Y default role:** `tablist` — each segment is a `tab`.
+**Platform:** `UISegmentedControl` (iOS) / `ChipGroup` or `TabLayout` (Android) / `@react-native-segmented-control/segmented-control` (RN).
+
+```ssdl
+#billing_cycle: SegmentedControl {
+  in: #plan_form
+  segments: [{ label: "Monthly", value: monthly }, { label: "Annual", value: annual }]
+  bind: $billing_cycle
+  size: w:fill
+}
+```
+
+---
+
+### 16a.18 ToggleGroup
+
+| Directive | Meaning |
+|---|---|
+| `options:` | Array of `{ label, icon?, value }` |
+| `selection:` | `single` / `multi` — see §48.25 |
+| `bind:` | Scalar field for `single`; array field for `multi` |
+
+**A11Y default role:** `radiogroup` for `single`; `group` for `multi`. Each toggle option should announce its label and selected state — `"{label}, selected"` / `"{label}, not selected"`. For `multi` selection, also announce the total number of selected options when focus moves away: `"{n} filters selected"`.
+
+```ssdl
+#dietary_filters: ToggleGroup {
+  in: #filter_bar
+  options: $dietary_options
+  selection: multi
+  bind: $active_filters
+  size: w:fill
+}
+```
+
+---
+
+### 16a.19 ColorPicker
+
+| Directive | Meaning |
+|---|---|
+| `mode:` | `hex` / `rgb` / `hsl` / `hsb` / `palette` |
+| `palette:` | Array of hex strings — used with `mode: palette` |
+| `bind:` | Binds to a `String` (hex) or `Object` field |
+
+**A11Y default role:** `adjustable`. Announce the currently selected color value when changed — `"Color selected: #FF5733"` or `"Red selected"` when using a named palette. For `mode: palette`, announce each swatch as `"{color name} swatch, {n} of {total}"`.
+
+```ssdl
+#theme_color: ColorPicker {
+  in: #customization_form
+  label: "Accent color"
+  mode: palette
+  palette: $brand.color_options
+  bind: $user.accent_color
+}
+```
+
+---
+
+### 16a.20 Scanner
+
+| Directive | Meaning |
+|---|---|
+| `formats:` | `qr` / `code128` / `ean13` / `pdf417` / `data_matrix` / `aztec` / `all` (§48.12) |
+| `overlay_hint:` | Copy shown in the camera overlay |
+| `on scan:` | Action fired with decoded value — required (LINT-040) |
+
+**A11Y default role:** `button`. When the camera is active, announce `"Camera active, scanning for {format}"`. Announce scan results immediately: `"QR code detected"`. If the camera permission is denied, announce the error state rather than silently disabling the button.
+
+**Permissions:** requires `PERMISSIONS.camera` (LINT-040).
+
+```ssdl
+#qr_scanner: Scanner {
+  in: #screen
+  size: w:fill h:fill
+  formats: [qr]
+  overlay_hint: copy.checkin.scan_hint
+  on scan: processQRCode($value)
+  visible_when: $scanning_active
+}
+```
+
+---
+
+### 16a.21 RichTextEditor
+
+| Directive | Meaning |
+|---|---|
+| `toolbar:` | `bold` / `italic` / `underline` / `bullet_list` / `numbered_list` / `link` / `image` |
+| `max_length:` | Character limit |
+| `bind:` | Binds to a `Text` field |
+| `placeholder:` | Text shown when empty |
+| `on content_change:` | Action fired on edit |
+
+**A11Y default role:** `textfield`.
+
+```ssdl
+#post_editor: RichTextEditor {
+  in: #compose_screen
+  size: w:fill h:fill
+  toolbar: [bold, italic, bullet_list, link]
+  bind: $post_body
+  placeholder: copy.compose.body_placeholder
+  max_length: 5000
+  on content_change: updateCharCount()
+}
+```
+
+---
+
+### 16a.22 SpeedDial
+
+| Directive | Meaning |
+|---|---|
+| `actions:` | Array of `{ icon, label, on tap }` |
+| `direction:` | `up` (default) / `down` / `left` / `right` |
+| `on open:` | Action when dial expands |
+| `on close:` | Action when dial collapses |
+
+**A11Y default role:** `menu`.
+
+```ssdl
+#compose_speed_dial: SpeedDial {
+  pos: floating(bottom.right)
+  direction: up
+  actions: [
+    { icon: "camera", label: "Add photo", on tap: openCamera() },
+    { icon: "file",   label: "Attach file", on tap: openFilePicker() },
+    { icon: "link",   label: "Insert link", on tap: openLinkInput() }
+  ]
+}
+```
+
+---
+
+### 16a.23 ContextMenu
+
+| Directive | Meaning |
+|---|---|
+| `items:` | Array of `{ label, icon?, destructive?, on tap }` |
+| `trigger:` | `long_press` (default) / `right_click` |
+| `anchor:` | `#component_id` the menu is attached to |
+
+**A11Y default role:** `menu`. Each item's role is `menuitem`; destructive items should include `"destructive action"` in their label. On open, focus moves to the first item. On close (dismiss or action), focus returns to the anchor. Screen readers should announce the number of available options when the menu opens: `"Context menu, {n} options"`.
+
+```ssdl
+#message_context: ContextMenu {
+  anchor: #message_bubble
+  trigger: long_press
+  items: [
+    { label: "Reply",  icon: "reply",  on tap: replyTo($message) },
+    { label: "Copy",   icon: "copy",   on tap: copyMessage($message) },
+    { label: "Delete", icon: "trash",  destructive: true, on tap: deleteMessage($message) }
+  ]
+}
+```
+
+---
+
+### 16a.24 ActionSheet
+
+| Directive | Meaning |
+|---|---|
+| `title:` | Optional header |
+| `message:` | Optional description |
+| `actions:` | Array of `{ label, style: default/destructive, on tap }` |
+| `cancel_label:` | Cancel action label (default `"Cancel"`) |
+
+**A11Y default role:** `dialog`.
+
+```ssdl
+#photo_action_sheet: ActionSheet {
+  title: copy.profile.change_photo_title
+  actions: [
+    { label: copy.profile.take_photo,    style: default,     on tap: openCamera() },
+    { label: copy.profile.choose_library, style: default,    on tap: openLibrary() },
+    { label: copy.profile.remove_photo,  style: destructive, on tap: removePhoto() }
+  ]
+  cancel_label: copy.common.cancel
+  visible_when: $photo_sheet_open
+}
+```
+
+---
+
+### 16a.25 EmptyState and ErrorState
+
+Both share the same directive shape.
+
+| Directive | Meaning |
+|---|---|
+| `illustration:` | Image path, icon name, or Lottie source |
+| `title:` | Primary heading — required (LINT-037) |
+| `body:` | Supporting description |
+| `cta:` | Inline CTA — `"Label" -> action()` or `"Label" -> Destination` — required (LINT-037) |
+
+**A11Y:** region role `text`; CTA role `button`.
+
+```ssdl
+#orders_empty: EmptyState {
+  in: #content
+  pos: parent.center
+  illustration: "images/empty_orders.png"
+  title: copy.orders.empty_title
+  body: copy.orders.empty_body
+  cta: copy.orders.empty_cta -> nav Shop
+  visible_when: $orders.empty
+}
+
+#load_error: ErrorState {
+  in: #content
+  pos: parent.center
+  illustration: "images/error_generic.png"
+  title: copy.common.error_title
+  body: copy.common.error_body
+  cta: copy.common.retry -> retryLoad()
+  visible_when: @error
+}
+```
+
+---
+
+### 16a.26 Popover
+
+| Directive | Meaning |
+|---|---|
+| `anchor:` | `#component_id` the popover is attached to |
+| `placement:` | `top` / `bottom` / `left` / `right` / `auto` (§48.15) |
+| `dismiss_on_outside_tap:` | Boolean (default `true`) |
+
+**A11Y default role:** `dialog`. Move focus inside on open; return focus to anchor on close.
+
+```ssdl
+#info_popover: Popover {
+  anchor: #info_icon
+  placement: bottom
+  size: w:lg h:hug
+  dismiss_on_outside_tap: true
+  visible_when: $info_open
+  children: [#info_text]
+}
+```
+
+---
+
+### 16a.27 ConfirmDialog and DialogBox
+
+Both share this directive shape. `ConfirmDialog` always has two buttons. `DialogBox` supports one or two.
+
+| Directive | Meaning |
+|---|---|
+| `title:` | Dialog heading |
+| `message:` | Body text |
+| `confirm_label:` | Confirm button label |
+| `cancel_label:` | Cancel button label |
+| `destructive:` | Boolean — styles confirm as destructive |
+| `on confirm:` | Action on confirm |
+| `on cancel:` | Action on cancel |
+
+**A11Y default role:** `alertdialog`.
+
+```ssdl
+#delete_confirm: ConfirmDialog {
+  title: copy.orders.delete_title
+  message: copy.orders.delete_message
+  confirm_label: copy.common.delete
+  cancel_label: copy.common.cancel
+  destructive: true
+  on confirm: deleteOrder($order)
+  on cancel: set $confirm_open := false
+  visible_when: $confirm_open
+}
+```
+
+---
+
+### 16a.28 StepIndicator
+
+| Directive | Meaning |
+|---|---|
+| `steps:` | Total step count |
+| `current:` | Active step index (0-based) or `$field` |
+| `style:` | `dots` / `numbers` / `bars` / `progress_bar` (§48.16) |
+
+**A11Y default role:** `text` with label `"Step {current+1} of {steps}"`.
+
+```ssdl
+#onboarding_steps: StepIndicator {
+  in: #footer
+  steps: 4
+  current: $onboarding_step
+  style: dots
+  a11y: "Step {$onboarding_step + 1} of 4"
+}
+```
+
+---
+
+### 16a.29 Progress
+
+`Progress` uses `style:` to choose between linear and circular rendering.
+
+| Directive | Meaning |
+|---|---|
+| `style:` | `linear` — horizontal track bar; `circular` — ring/donut |
+| `value:` | Current progress — 0 to `max`; required unless `indeterminate: true` (LINT-038) |
+| `max:` | Maximum value (default `100`) |
+| `indeterminate:` | Boolean — animated indefinite progress; ignores `value:` |
+
+```ssdl
+#upload_progress: Progress {
+  in: #upload_card
+  style: linear
+  value: $upload.bytes_sent
+  max: $upload.total_bytes
+  size: w:fill h:xxs
+  a11y: "Upload progress, {$upload.bytes_sent} of {$upload.total_bytes} bytes"   // or use a derived $upload.percent ==> ($upload.bytes_sent / $upload.total_bytes) * 100 in MODEL
+}
+
+#save_ring: Progress {
+  in: #form_footer
+  style: circular
+  indeterminate: true
+  size: sm
+  visible_when: @saving
+}
+```
+
+---
+
+### 16a.30 LoadingOverlay
+
+| Directive | Meaning |
+|---|---|
+| `message:` | Optional text below the spinner |
+| `cancelable:` | Boolean — show a cancel action |
+| `on cancel:` | Action when user cancels |
+
+**A11Y default role:** `dialog`. Move focus into the overlay on show.
+
+```ssdl
+#processing_overlay: LoadingOverlay {
+  in: #screen
+  layer: z:overlay
+  message: copy.payment.processing
+  cancelable: false
+  visible_when: @processing
+  a11y: "Processing payment, please wait"
+}
+```
+
+---
+
+### 16a.31 NetworkBanner
+
+| Directive | Meaning |
+|---|---|
+| `offline_msg:` | Copy when network is unavailable |
+| `reconnecting_msg:` | Copy while reconnecting |
+
+Use `visible_when:` bound to a network state field.
+
+```ssdl
+#network_banner: NetworkBanner {
+  in: #screen
+  pos: sticky(top)
+  offline_msg: copy.common.offline
+  reconnecting_msg: copy.common.reconnecting
+  visible_when: !$network.connected
+  a11y: announce_when_visible
+}
+```
+
+---
+
+### 16a.32 PullToRefresh
+
+| Directive | Meaning |
+|---|---|
+| `on refresh:` | Action when pull gesture completes — required (LINT-039) |
+| `refreshing:` | Boolean field or state bound to in-progress refresh — required (LINT-039) |
+
+Wrap around a `Scroll` or `List`.
+
+```ssdl
+#orders_refresh: PullToRefresh {
+  in: #screen
+  on refresh: refreshOrders()
+  refreshing: @refreshing
+  children {
+    #orders_list: List { ... }
+  }
+}
+```
+
+---
+
+### 16a.33 PullRefreshIndicator
+
+Companion to `PullToRefresh`. Declare explicitly only when overriding the platform default.
+
+| Directive | Meaning |
+|---|---|
+| `progress:` | Bind to a `$field` (0.0–1.0) representing pull distance |
+
+```ssdl
+#custom_pull_indicator: PullRefreshIndicator {
+  in: #orders_refresh
+  progress: $pull_progress
+  size: md
+}
+```
+
+---
+
+### 16a.34 NavBar
+
+| Directive | Meaning |
+|---|---|
+| `title:` | Screen title — required (LINT-035) |
+| `left:` | Leading action — back button or menu icon |
+| `right:` | Trailing actions — array of component IDs or inline `IconBtn` |
+| `large_title:` | Boolean — iOS large title style; collapses on scroll |
+| `translucent:` | Boolean — frosted glass background |
+
+**A11Y default role:** `navigation`.
+
+```ssdl
+#main_nav: NavBar {
+  in: #screen
+  pos: sticky(top.safe)
+  title: copy.orders.screen_title   // illustrative — define in COPY section of this screen's spec
+  left: #back_btn
+  right: [#filter_btn, #search_btn]
+  large_title: false
+}
+```
+
+---
+
+### 16a.35 TabBar and TabItem
+
+**TabBar:**
+
+| Directive | Meaning |
+|---|---|
+| `items:` | Array of `TabItem` component IDs — required (LINT-036) |
+| `on tab_change:` | Action with newly selected tab value — required (LINT-036) |
+
+**TabItem:**
+
+| Directive | Meaning |
+|---|---|
+| `label:` | Tab label |
+| `icon:` | Icon name or component |
+| `badge:` | Count or string badge |
+| `selected_when:` | Condition for active styling |
+
+**A11Y:** `TabBar` role is `tablist`; `TabItem` role is `tab`.
+
+```ssdl
+#main_tab_bar: TabBar {
+  in: #screen
+  pos: sticky(bottom.safe)
+  items: [#tab_home, #tab_orders, #tab_profile]
+  on tab_change: set $active_tab := $tab
+}
+
+#tab_home: TabItem {
+  in: #main_tab_bar
+  label: copy.nav.home
+  icon: "home"
+  selected_when: $active_tab == home
+}
+
+#tab_orders: TabItem {
+  in: #main_tab_bar
+  label: copy.nav.orders
+  icon: "bag"
+  badge: $orders.pending_count
+  selected_when: $active_tab == orders
+}
+```
+
+---
+
+### 16a.36 Drawer and DrawerItem
+
+**Drawer:**
+
+| Directive | Meaning |
+|---|---|
+| `side:` | `left` (default) / `right` |
+| `width:` | Width of the open drawer — size token |
+| `overlay:` | Boolean — dim content behind drawer (default `true`) |
+| `gesture_enabled:` | Boolean — allow swipe-to-open (default `true`) |
+| `on open:` / `on close:` | Actions fired on state change |
+
+**DrawerItem:**
+
+| Directive | Meaning |
+|---|---|
+| `icon:` | Icon name or component |
+| `label:` | Item label |
+| `selected_when:` | Active/selected condition |
+| `badge:` | Badge count or string |
+| `on tap:` | Action fired when item is tapped — typically `nav Destination` |
+
+**A11Y:** `Drawer` role `navigation`; `DrawerItem` role `menuitem`.
+
+```ssdl
+#side_drawer: Drawer {
+  in: #screen
+  side: left
+  width: lg
+  gesture_enabled: true
+  visible_when: $drawer_open
+  on close: set $drawer_open := false
+  children: [#item_home, #item_settings]
+}
+
+#item_home: DrawerItem {
+  in: #side_drawer
+  icon: "home"
+  label: copy.nav.home
+  selected_when: $active_route == home
+  on tap: nav Home
+}
+```
+
+---
+
+### 16a.37 StickyHeader
+
+| Directive | Meaning |
+|---|---|
+| `collapse_height:` | Height of the pinned collapsed state |
+| `expanded_content:` | Component visible only when expanded |
+| `collapsed_content:` | Component visible only when collapsed (typically a `NavBar`) |
+| `parallax:` | Boolean — scroll content behind header at reduced rate |
+
+```ssdl
+#profile_header: StickyHeader {
+  in: #scroll
+  size: w:fill h:xxl
+  collapse_height: lg
+  expanded_content: #profile_hero
+  collapsed_content: #profile_nav
+  parallax: true
+}
+```
+
+---
+
+### 16a.38 Carousel
+
+| Directive | Meaning |
+|---|---|
+| `data:` | Bound collection |
+| `item:` | Item template component ID |
+| `peek:` | Spacing token — how much of adjacent item is visible |
+| `gap:` | Space between items |
+| `snap:` | Boolean — snap to item boundaries (default `true`) |
+| `indicator:` | Boolean — show page dots |
+| `on slide_change:` | Action with current index |
+| `pagination:` | `none` / `endless_scroll` |
+
+**A11Y default role:** scrollable region; each item should declare its own role.
+
+```ssdl
+#promo_carousel: Carousel {
+  in: #home_header
+  data: $promotions
+  item: #promo_card
+  peek: sm
+  gap: sm
+  snap: true
+  indicator: true
+  on slide_change: trackPromoImpression($index)   // define trackPromoImpression() in ACTIONS; emit an analytics event with slide index
+  pagination: none
+}
+```
+
+---
+
+### 16a.39 Pager
+
+| Directive | Meaning |
+|---|---|
+| `pages:` | Array of component IDs or bound collection |
+| `orientation:` | `horizontal` (default) / `vertical` — see §48.26 |
+| `on page_change:` | Action with new page index — required (LINT-034) |
+| `current:` | Bound to current page index field |
+
+```ssdl
+#onboarding_pager: Pager {
+  in: #screen
+  size: w:screen h:fill
+  pages: [#page_welcome, #page_features, #page_permissions]
+  current: $onboarding_step
+  on page_change: set $onboarding_step := $page
+}
+```
+
+---
+
+### 16a.40 SectionList
+
+| Directive | Meaning |
+|---|---|
+| `sections:` | Bound collection of `{ title, data }` |
+| `section_header:` | Template component ID for section headers |
+| `item:` | Item template component ID |
+| `sticky_headers:` | Boolean — section headers pin while section is visible (default `true`) |
+| `empty_state:` | Component shown when sections is empty |
+
+```ssdl
+#contacts_list: SectionList {
+  in: #content
+  sections: $contacts_by_letter
+  section_header: #alpha_header
+  item: #contact_row
+  sticky_headers: true
+  empty_state: #contacts_empty
+}
+```
+
+---
+
+### 16a.41 Table
+
+| Directive | Meaning |
+|---|---|
+| `columns:` | Array of column defs — see §48.20 |
+| `data:` | Bound collection |
+| `sortable:` | Boolean — enable column sorting |
+| `on sort:` | Action fired with `{ column: String, direction: asc/desc }` when user taps a sortable column header |
+| `on row_tap:` | Action fired with the row's bound data item when user taps a row |
+| `frozen_columns:` | First N columns stay fixed on horizontal scroll |
+| `selection:` | `none` / `single` / `multi` |
+| `empty_state:` | Component shown when data is empty |
+
+**A11Y default role:** `grid`.
+
+```ssdl
+#transactions_table: Table {
+  in: #content
+  data: $transactions
+  columns: [
+    { id: date,        header: "Date",        width: md,   sortable: true  },
+    { id: description, header: "Description", width: fill                  },
+    { id: amount,      header: "Amount",      width: md,   sortable: true  }
+  ]
+  on sort: sortTransactions($column, $direction)   // $column = column id string; $direction = "asc" | "desc"
+  selection: none
+  empty_state: #transactions_empty
+}
+```
+
+---
+
+### 16a.42 SearchBar
+
+| Directive | Meaning |
+|---|---|
+| `placeholder:` | Hint text |
+| `bind:` | Binds to a `String` field |
+| `show_filter:` | Boolean — show a filter icon |
+| `on cancel:` | Action when user dismisses search |
+| `on filter:` | Action when user taps filter |
+| `autofocus:` | Boolean — focus immediately on mount |
+
+```ssdl
+#product_search: SearchBar {
+  in: #screen
+  pos: sticky(top.safe)
+  size: w:fill h:lg
+  placeholder: copy.shop.search_placeholder
+  bind: $search_query
+  show_filter: true
+  on cancel: clearSearch()
+  on filter: openFilters()
+}
+```
+
+---
+
+### 16a.43 Accordion
+
+| Directive | Meaning |
+|---|---|
+| `items:` | Array of `{ header, content: #component_id }` or bound collection |
+| `allow_multiple:` | Boolean — multiple sections open simultaneously |
+| `on expand:` | Action when a section opens |
+| `on collapse:` | Action when a section closes |
+
+**A11Y:** header buttons use `button` role with `expanded` state.
+
+```ssdl
+#faq_accordion: Accordion {
+  in: #content
+  items: $faq_items
+  allow_multiple: false
+  on expand: trackFaqExpand($item)
+}
+```
+
+---
+
+### 16a.44 Collapsible
+
+| Directive | Meaning |
+|---|---|
+| `open:` | Boolean field or state controlling visibility |
+| `on toggle:` | Action fired when open state changes |
+
+Author supplies the trigger component — typically a `Btn` or `Link` with `on tap: set $open := !$open`.
+
+**A11Y:** The trigger component must reflect expanded/collapsed state. Add `a11y: "Show advanced options, collapsed"` / `"Hide advanced options, expanded"` on the trigger, or use `aria_expanded: $show_advanced` if the platform supports it. The collapsible region itself needs no additional role.
+
+```ssdl
+#advanced_options: Collapsible {
+  in: #form
+  open: $show_advanced
+  on toggle: set $show_advanced := !$show_advanced
+  children: [#advanced_fields]
+}
+```
+
+---
+
+### 16a.45 WrapStack
+
+| Directive | Meaning |
+|---|---|
+| `gap:` | Horizontal gap between items |
+| `row_gap:` | Vertical gap between rows (defaults to `gap:`) |
+
+```ssdl
+#filter_chips: WrapStack {
+  in: #filter_bar
+  gap: xs
+  row_gap: xs
+  children: $active_filters map #filter_chip
+}
+```
+
+---
+
+### 16a.46 FormGroup
+
+| Directive | Meaning |
+|---|---|
+| `label:` | Section label |
+| `required:` | Boolean — shows required marker on the label |
+| `helper_text:` | Hint below the group |
+| `error:` | Group-level error (distinct from individual field errors) |
+
+```ssdl
+#address_group: FormGroup {
+  in: #checkout_form
+  label: copy.checkout.shipping_address
+  required: true
+  children: [#address_line1, #address_line2, #city_input, #postcode_input]
+}
+```
+
+---
+
+### 16a.47 Masonry
+
+| Directive | Meaning |
+|---|---|
+| `data:` | Bound collection |
+| `item:` | Item template component ID |
+| `columns:` | Column count |
+| `gap:` | Gap between items |
+| `empty_state:` | Component shown when data is empty |
+
+**A11Y default role:** `region` or `list` — each `item` template should declare its own role. Unlike `Grid`, `Masonry` has variable item heights so VoiceOver/TalkBack may read items in DOM order rather than visual order; this is expected and acceptable. Provide a meaningful `a11y:` label on the `Masonry` container: `"Photo grid, {count} photos"`.
+
+```ssdl
+#photo_masonry: Masonry {
+  in: #content
+  data: $photos
+  item: #photo_card
+  columns: 2
+  gap: xs
+  empty_state: #photos_empty
+  a11y: "Photo grid, {$photos.count} photos"
+}
+```
+
+---
+
+### 16a.48 InlineLoader
+
+Reuses standard directives only (`size:`, `visible_when:`). No component-specific directives.
+
+**A11Y default role:** `none` (decorative) when scoped to a row or card that itself has a loading state — the parent's `loading_when:` state should be announced instead. Use `a11y: announce_when_visible` only when the `InlineLoader` is the sole indication that something is happening (no loading text or state change on the parent).
+
+```ssdl
+#sync_loader: InlineLoader {
+  in: #order_row
+  pos: right_of(#order_status, sm)
+  size: xs
+  visible_when: $order.syncing
+}
+```
+
+---
+
 ## 17. UI directive grammar
 
 ```ssdl
@@ -921,10 +2124,10 @@ LocationDirective     := ("bias_country:" CountryCode) | ("result_types:" Locati
 ColorPickerDirective  := ("mode:" ColorMode) | ("palette:" "[" HexColor+ "]")
 ScannerDirective      := ("formats:" "[" BarcodeFormat+ "]") | ("overlay_hint:" String)
 RichTextDirective     := ("toolbar:" "[" RichTextTool+ "]")
-CarouselDirective     := ("peek:" SpacingToken) | ("snap:" Boolean) | ("indicator:" Boolean)
+CarouselDirective     := ("peek:" SpacingToken) | ("snap:" Boolean) | ("indicator:" Boolean) | ("pagination:" PaginationStrategy)
 PagerDirective        := ("pages:" "[" ComponentId+ "]") | ("orientation:" Orientation) | ("current:" FieldId)
-SectionListDirective  := ("sections:" FieldId) | ("section_header:" ComponentId) | ("sticky_headers:" Boolean)
-TableDirective        := ("columns:" "[" ColumnDef+ "]") | ("sortable:" Boolean) | ("frozen_columns:" Integer)
+SectionListDirective  := ("sections:" FieldId) | ("section_header:" ComponentId) | ("sticky_headers:" Boolean) | ("empty_state:" ComponentId)
+TableDirective        := ("columns:" "[" ColumnDef+ "]") | ("sortable:" Boolean) | ("frozen_columns:" Integer) | ("on row_tap:" Effect)
 AccordionDirective    := ("items:" FieldId) | ("allow_multiple:" Boolean)
 CollapsibleDirective  := ("open:" Condition) | ("on toggle:" Effect)
 DrawerDirective       := ("side:" DrawerSide) | ("gesture_enabled:" Boolean) | ("overlay:" Boolean)
@@ -4012,6 +5215,47 @@ Q    // ~25% data recovery
 H    // ~30% data recovery — use when QR may be partially obscured
 ```
 
+### 48.24 Trend directions
+
+Used by `Stat` component (`trend:` directive).
+
+```txt
+up               // Value increased positively
+down             // Value decreased (may be positive or negative depending on metric)
+neutral          // No significant change
+```
+
+### 48.25 Selection modes
+
+Used by `ToggleGroup` (`selection:`) and `Table` (`selection:`).
+
+```txt
+none             // No selection
+single           // One item active at a time
+multi            // Multiple items may be active simultaneously
+```
+
+### 48.26 Orientation
+
+Used by `Pager` (`orientation:`).
+
+```txt
+horizontal       // Swipe left/right (default)
+vertical         // Swipe up/down
+```
+
+### 48.27 Location result types
+
+Used by `LocationInput` (`result_types:`).
+
+```txt
+address          // Street-level addresses
+city             // Cities and towns
+region           // States, counties, provinces
+establishment    // Named places — restaurants, shops, landmarks
+all              // All result types (default)
+```
+
 ---
 
 ## 49. Ambiguity and conflict-resolution rules
@@ -4179,6 +5423,11 @@ LINT-038: Progress must declare value: or indeterminate: true; declaring neither
 LINT-039: PullToRefresh must declare on refresh: and refreshing: bound to a model field or state.
 LINT-040: Scanner must declare on scan: and have a corresponding PERMISSIONS.camera entry.
 LINT-041: MapView with interactive: true displaying user location must have a PERMISSIONS.location.when_in_use entry.
+LINT-042: Table with selection: single or selection: multi must declare on row_tap:.
+LINT-043: Accordion must declare on expand: or annotate // on expand: not tracked.
+LINT-044: Drawer must declare on open: and on close:.
+LINT-045: SearchBar must declare on cancel:.
+LINT-046: ContextMenu items array must not contain entries without on tap: handlers.
 ```
 
 ---
