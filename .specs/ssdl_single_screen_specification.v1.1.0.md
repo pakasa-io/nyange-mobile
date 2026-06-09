@@ -1,6 +1,6 @@
 # SSDL: Single-Screen Specification Definition Language
 
-**Version:** 1.0.0
+**Version:** 1.1.0
 **Artifact type:** Markdown specification
 **Purpose:** Define a compact, expressive, text-first format for specifying a single mobile app screen, including UI/UX, layout hints, component nesting, business logic, state behavior, lifecycle, permissions, animations, navigation, data/API contracts, analytics, accessibility, errors, and acceptance criteria.
 
@@ -126,7 +126,8 @@ SSDL supports both full section names and compact aliases. The full names are pr
 |---|---|
 | `VAL` | `VALIDATION` |
 | `BR` | `BUSINESS_RULES` |
-| `ACTION` | `ACTIONS` |
+| `ACTION <name>()` | Single function inside `ACTIONS`; compact form omits `ACTIONS { }` block and `{ }` around the function body — indented lines are the body |
+| `ACTIONS` | `ACTIONS { ... }` — full form; use when declaring multiple functions |
 | `AC` | `ACCEPTANCE` |
 | `A11Y` | `A11Y` |
 | `NAV` | `NAVIGATION` |
@@ -154,8 +155,8 @@ VALIDATION {
 | `hide:<condition>` | `hidden_when: <condition>` |
 | `enabled:<condition>` | `enabled_when: <condition>` |
 | `loading:<condition>` | `loading_when: <condition>` |
-| `on:<action>` | default component event, usually `on_tap:<action>` for buttons/links |
-| `-> Destination` | `on_tap: nav Destination` when used on an interactive component |
+| `on <event>: <action>` | component event handler — `on tap: action()`, `on long_press: action()`, `on change: validate $field` |
+| `-> Destination` | `on tap: nav Destination` when used on an interactive component |
 | `auth:none` | `auth: not_required` |
 | `auth:req` | `auth: required` |
 | `Bool` | `Boolean` |
@@ -163,7 +164,7 @@ VALIDATION {
 Example:
 
 ```ssdl
-#submit: Btn "Log In" enabled:$can_submit loading:@loading on:submitLogin()
+#submit: Btn "Log In" enabled:$can_submit loading:@loading on tap:submitLogin()
 ```
 
 Equivalent full form:
@@ -172,7 +173,7 @@ Equivalent full form:
 #submit: Btn "Log In" {
   enabled_when: $can_submit
   loading_when: @loading
-  on_tap: submitLogin()
+  on tap: submitLogin()
 }
 ```
 
@@ -271,6 +272,7 @@ Condition       := expression returning Boolean
 Effect          := assignment | uiEffect | navigation | actionCall | eventEmit
 String          := quoted text
 Block           := "{" lines "}"
+Comment         := "//" rest-of-line      // inline or full-line; "#" is reserved for ComponentId and must not be used as a comment delimiter
 ```
 
 ---
@@ -404,12 +406,16 @@ Use `ACTORS` to define who or what interacts with the screen.
 ```ssdl
 ACTORS {
   primary: RegisteredUser
-  secondary: AuthService
   systems: [AnalyticsService, SecureStorage]
 }
 ```
 
-**`systems`** lists non-human actors that the screen communicates with. Each system identifier should correspond to an entry in the `API` or `DATA` section. If a system actor is listed here but has no `API` entry, add a comment explaining why (e.g., global singleton, OS service).
+| Field | Meaning |
+|---|---|
+| `primary` | The main human role who drives this screen's interactions |
+| `systems` | Non-human actors the screen communicates with (APIs, storage, OS services) |
+
+**`systems`** entries should each correspond to an entry in the `API` or `DATA` section. If a system actor has no `API` entry, add a `//` comment explaining why (e.g., global singleton, OS service).
 
 ---
 
@@ -468,10 +474,16 @@ $derived_field ==> expression
 
 | Notation | Meaning |
 |---|---|
-| `$email!` | Required screen field |
-| `$error_msg?` | Optional field |
+| `$email!` | Required field — in `MODEL`: must be non-empty/non-null before form submission; in `ROUTE.params`: caller must supply this value at navigation time |
+| `$error_msg?` | Optional field — may be null or absent; never blocks submission |
 | `:=` | Default value or assignment |
-| `==>` | Computed/derived value |
+| `==>` | Computed/derived value — re-evaluated whenever any referenced field changes |
+
+**Derived field rules:**
+- A derived field (`==>`) may reference other derived fields, but circular dependencies are forbidden. `$a ==> f($b)` and `$b ==> g($a)` is a spec error.
+- Evaluation order follows a topological sort of the dependency graph. Declare fields in any order; implementations must resolve the correct evaluation sequence.
+- A derived field must not use `:=` assignment — it is read-only. Use a regular field with `:=` if you need a writable computed default.
+- To expose a screen state as a Boolean in the model, derive it from the state: `$is_loading ==> @loading`. Do not maintain a parallel Boolean field that mirrors state — they will drift.
 
 ### 12.2 Recommended types
 
@@ -548,8 +560,8 @@ none
 |---|---|
 | `none` | Always fetch fresh; never read from cache |
 | `network_only` | Fetch from network; error if offline |
-| `cache_first` | Return cached value immediately; refresh in background |
-| `stale_while_revalidate` | Return cached value; simultaneously fetch fresh; update UI when fresh arrives |
+| `cache_first` | Return cached value immediately; refresh in background but do NOT update UI when fresh data arrives (fire-and-forget; avoids re-render) |
+| `stale_while_revalidate` | Return cached value; simultaneously fetch fresh; update UI when fresh data arrives (causes re-render) |
 | `cache_only` | Read from cache only; useful for offline-first screens |
 | `ttl:<seconds>` | Cache validity duration; combine with a strategy |
 
@@ -643,23 +655,51 @@ A component declaration uses this structure:
   layer: <layer_directive>
   style: <style_token>
   behavior: <behavior_directive>
+
+  // Content and input directives
+  label: <copy_key_or_string>      // User-visible field label (inputs)
+  placeholder: <copy_key_or_string> // Placeholder text shown when field is empty
+  helper_text: <copy_key_or_string> // Hint text below the field
+  error: <expression>               // Inline error — typically errorFor($field) or a string
+  value: <field_or_expression>      // Current value for display-only or non-text components
+  min: <number>                     // Minimum value (Slider, Stepper, numeric Input)
+  max: <number>                     // Maximum value
+  step: <number>                    // Increment size (Slider, Stepper)
+  autocomplete: <autocomplete_type> // Browser/OS autocomplete hint (email, password, name, etc.)
+  autocapitalize: <none|words|sentences|characters>
+
+  // Binding and interaction
   bind: $field
   keyboard: <keyboard_type>
   validation: none
+  checked_when: <condition>        // For Chk, Radio, Switch — checked/selected state
+  selected_when: <condition>       // For Select, Tabs — selected state
+  disabled_when: <condition>       // Inverse of enabled_when; use one or the other
+
+  // Visibility and state
   visible_when: <condition>
   hidden_when: <condition>
   enabled_when: <condition>
   loading_when: <condition_or_state>
   readonly_when: <condition>
+
+  // Animation
   animate: <animation_directive>
   transition: <transition_directive>
+
+  // Structure and QA
   children: [#child_1, #child_2]
-  on_tap: <action_or_nav>
-  on_long_press: <action>
-  on_swipe_left: <action>
-  on_swipe_right: <action>
-  on_appear: <action>
-  on_disappear: <action>
+  test_id: <string>                // Stable automation selector; kebab-case recommended
+
+  // Events
+  on tap: <action_or_nav>
+  on long_press: <action>
+  on swipe_left: <action>
+  on swipe_right: <action>
+  on appear: <action>
+  on disappear: <action>
+
+  // Accessibility
   a11y: <accessibility_directive>
 }
 ```
@@ -675,7 +715,7 @@ Concise example:
   style: label_lg
   enabled_when: $can_submit
   loading_when: @loading
-  on_tap: submitLogin()
+  on tap: submitLogin()
 }
 ```
 
@@ -773,9 +813,14 @@ ComponentDirective := ParentDirective
                     | LayerDirective
                     | StyleDirective
                     | BehaviorDirective
+                    | ContentDirective
+                    | InputConstraintDirective
+                    | AutofillDirective
                     | BindingDirective
                     | KeyboardDirective
                     | ValidationDirective
+                    | StateDirective
+                    | TestDirective
                     | ConditionDirective
                     | AnimationDirective
                     | TransitionDirective
@@ -792,14 +837,20 @@ SpacingDirective      := ("gap:" | "pad:" | "margin:" | "inset:") SpacingToken
 LayerDirective        := "layer:" LayerExpr
 StyleDirective        := "style:" StyleToken
 BehaviorDirective     := "behavior:" BehaviorExpr
+ContentDirective      := ("label:" | "placeholder:" | "helper_text:" | "error:"
+                       | "value:" | "text:") (CopyKey | String | Expression)
+InputConstraintDirective := ("min:" | "max:" | "step:") Number
+AutofillDirective     := ("autocomplete:" AutocompleteType) | ("autocapitalize:" CapType)
 BindingDirective      := "bind:" FieldId
 KeyboardDirective     := "keyboard:" KeyboardType
 ValidationDirective   := "validation:" "none"
+StateDirective        := ("checked_when:" | "selected_when:" | "disabled_when:") Condition
+TestDirective         := "test_id:" String
 ConditionDirective    := ("visible_when:" | "hidden_when:" | "enabled_when:"
                        | "loading_when:" | "readonly_when:") Condition
-AnimationDirective    := "animate:" AnimationExpr
-TransitionDirective   := "transition:" TransitionExpr
-EventDirective        := "on_" EventName ":" Effect
+AnimationDirective    := "animate:" AnimationExpr                          // see §32, §48.10
+TransitionDirective   := "transition:" "shared(" SharedElementKey ")"      // see §32.2; SharedElementKey must match the destination screen's declaration
+EventDirective        := "on" EventName ":" Effect ["when" Condition]
 ChildrenDirective     := "children:" "[" ComponentId* "]"
 AccessibilityDirective:= "a11y:" AccessibilityExpr
 ```
@@ -1366,6 +1417,8 @@ Recommended interpretation:
 | `readonly_when` | Component visible but not editable |
 | `loading_when` | Component shows loading treatment |
 
+**Visibility vs tree presence:** SSDL treats `visible_when` and `hidden_when` as implementation-agnostic — whether the component is removed from the layout tree or merely invisible is an implementation detail. However, note the accessibility implication: a component hidden via opacity/display but still in the accessibility tree may be announced by screen readers. For components that should be fully absent from the accessibility tree when not visible (e.g., error banners), add `a11y: hidden_when_not_visible` to signal this intent to implementers.
+
 ---
 
 ## 26. Binding directives
@@ -1395,15 +1448,15 @@ For collection binding:
   item: #order_row
   pagination: endless_scroll
   empty_state: #orders_empty
-  on_scroll_end: loadNextPage() when $has_next_page
+  on scroll.end: loadNextPage() when $has_next_page
 }
 
 #order_row: ListItem {
   repeat_for: $orders as $order
   title: $order.title
   subtitle: $order.status
-  on_swipe_left: showDeleteAction($order)
-  on_tap: nav OrderDetail { order_id: $order.id }
+  on swipe_left: showDeleteAction($order)
+  on tap: nav OrderDetail { order_id: $order.id }
 }
 ```
 
@@ -1416,7 +1469,7 @@ For collection binding:
 | `pagination:` | Pagination strategy |
 | `empty_state:` | Component shown when collection is empty |
 | `selection:` | Item selection mode |
-| `on_scroll_end:` | Action when user scrolls near the end |
+| `on scroll.end:` | Action when user scrolls near the end |
 | `repeat_for:` | Iteration binding (on item component) |
 
 Pagination strategies:
@@ -1440,25 +1493,25 @@ multi              // Tap toggles item selection; multiple allowed
 
 ## 27. Event directives
 
-Use `on_*` for component-specific events.
+Use `on <event>:` for component-specific events. The event name matches the FLOW vocabulary — no `on_` prefix. An optional `when <condition>` guard may be appended inline.
 
 ```ssdl
-on_tap: submitLogin()
-on_long_press: showContextMenu()
-on_swipe_left: showDeleteAction()
-on_swipe_right: markAsDone()
-on_swipe_up: dismiss()
-on_swipe_down: minimize()
-on_change: validate $email
-on_focus: set $active_field := email
-on_blur: validate $email
-on_submit: submitLogin()
-on_scroll_end: loadNextPage()
-on_refresh: refreshData()
-on_appear: onComponentAppear()
-on_disappear: onComponentDisappear()
-on_select: onItemSelected($item)
-on_deselect: onItemDeselected($item)
+on tap: submitLogin()
+on long_press: showContextMenu()
+on swipe_left: showDeleteAction()
+on swipe_right: markAsDone()
+on swipe_up: dismiss()
+on swipe_down: minimize()
+on change: validate $email
+on focus: set $active_field := email
+on blur: validate $email
+on submit: submitLogin()
+on scroll.end: loadNextPage()
+on refresh: refreshData()
+on appear: onComponentAppear()
+on disappear: onComponentDisappear()
+on select: onItemSelected($item)
+on deselect: onItemDeselected($item)
 ```
 
 Examples:
@@ -1466,17 +1519,17 @@ Examples:
 ```ssdl
 #password_input: Pwd "Password" {
   bind: $password
-  on_submit: submitLogin() when $can_submit
+  on submit: submitLogin() when $can_submit
 }
 
 #order_row: ListItem {
-  on_swipe_left: showDeleteConfirm($order)
-  on_long_press: showOrderOptions($order)
+  on swipe_left: showDeleteConfirm($order)
+  on long_press: showOrderOptions($order)
 }
 
 #retry_btn: Btn "Retry" {
   visible_when: @error
-  on_tap: retryLastAction()
+  on tap: retryLastAction()
 }
 ```
 
@@ -1484,10 +1537,12 @@ Examples:
 
 ## 28. State section
 
-Use `STATES` to define named screen states and what the UI should do in each state.
+Use `STATES` to define named screen states and what the UI should do in each state. Declare the initial state with `initial:` at the top of the block.
 
 ```ssdl
 STATES {
+  initial: @idle
+
   @idle {
     trigger: screen.view
     ui: show form, hide #error_banner
@@ -1507,6 +1562,8 @@ STATES {
   }
 }
 ```
+
+`initial:` is required when `STATE_TRANSITIONS` is present. It declares which state the screen enters on first load, before any user interaction.
 
 ### 28.1 Recommended state names
 
@@ -1564,8 +1621,8 @@ Use `LIFECYCLE` to declare screen-level and app-level events that affect this sc
 
 ```ssdl
 LIFECYCLE {
-  on screen.appear do onScreenAppear()
-  on screen.first_appear do onFirstAppear()
+  on screen.view do onScreenView()
+  on screen.first_view do onFirstView()
   on screen.disappear do onScreenDisappear()
   on screen.destroy do onScreenDestroy()
   on app.foreground do onAppForeground()
@@ -1577,8 +1634,8 @@ LIFECYCLE {
 
 | Event | When it fires |
 |---|---|
-| `screen.appear` | Every time the screen becomes visible — initial push AND return from a child screen or modal |
-| `screen.first_appear` | Only on the first presentation of this screen instance |
+| `screen.view` | Every time the screen becomes visible — initial push AND return from a child screen or modal |
+| `screen.first_view` | Only on the first presentation of this screen instance |
 | `screen.disappear` | When another screen covers this one (not on destruction) |
 | `screen.destroy` | When the screen is popped from the stack and cleaned up |
 | `app.foreground` | When the app returns from background while this screen is active |
@@ -1589,10 +1646,10 @@ LIFECYCLE {
 ```ssdl
 LIFECYCLE {
   // Refresh data when returning from a child screen
-  on screen.appear do refreshIfStale()
+  on screen.view do refreshIfStale()
 
   // Only run analytics on first view
-  on screen.first_appear do {
+  on screen.first_view do {
     emit profile_viewed { source: $entry_source }
   }
 
@@ -1613,7 +1670,7 @@ All `LIFECYCLE` handlers that perform async work must specify failure behavior, 
 
 ```ssdl
 LIFECYCLE {
-  on screen.appear do refreshData()
+  on screen.view do refreshData()
 }
 
 ACTIONS {
@@ -1667,12 +1724,19 @@ camera
 microphone
 location.always
 location.when_in_use
+location.precise          // iOS 14+ / Android 12+: full GPS accuracy
+location.approximate      // iOS 14+ / Android 12+: coarse location only
 notifications
 contacts
 photos
 biometrics
-tracking         // IDFA / ATT on iOS
+bluetooth
+calendar
+health                    // HealthKit (iOS) / Health Connect (Android)
+tracking                  // IDFA / ATT on iOS
 ```
+
+This list is not exhaustive. Teams may add project-specific permission types (e.g., `nfc`, `speech_recognition`) following the same pattern. Each added type should document its platform scope in a `//` comment.
 
 ### 30.2 Permission states
 
@@ -1687,7 +1751,7 @@ tracking         // IDFA / ATT on iOS
 ### 30.3 Request timing options
 
 ```txt
-on_mount             // Request immediately when screen appears
+on_view              // Request immediately on screen.view
 first_tap(#id)       // Request when user first taps the gated component
 explicit_action      // Request only when user taps a dedicated "Enable X" button
 deferred             // Do not request; let user trigger from settings
@@ -1715,11 +1779,23 @@ FEATURE_FLAGS {
     when enabled:
       $error_display_mode := detailed
     default: enabled
+    fallback: disabled    // value used when the flag service is unreachable
   }
 }
 ```
 
-### 31.1 Feature flag rules
+### 31.1 Feature flag fields
+
+| Field | Meaning | Required |
+|---|---|---|
+| `when enabled:` | Effects when the flag evaluates to enabled | Yes |
+| `when disabled:` | Effects when the flag evaluates to disabled | Recommended |
+| `default:` | Flag value in production before a controlled rollout begins | Yes |
+| `fallback:` | Flag value used when the flag service is unreachable or evaluation fails | Recommended |
+
+`default:` and `fallback:` are independent. Example: a new feature may have `default: disabled` (off before rollout) and `fallback: disabled` (safe off if flag service fails). A critical fix may have `default: enabled` but `fallback: enabled` (fail open). Always specify `fallback:` for flags that gate user-visible features.
+
+### 31.2 Feature flag rules
 
 - Every component whose `visible_when` or `hidden_when` condition references a feature flag must have a corresponding `FEATURE_FLAGS` entry.
 - The `default:` field must be `enabled` or `disabled`. It documents the flag's state in production before a controlled rollout.
@@ -1810,6 +1886,37 @@ spin                  // Continuous rotation (spinners)
 | `lg` | ~500ms |
 | `xl` | ~700ms |
 
+**Easing (optional second parameter):**
+
+```txt
+fade_in(sm, ease_out)
+slide_up(md, spring)
+scale_in(sm, ease_in_out)
+```
+
+| Easing token | Meaning |
+|---|---|
+| `ease_in` | Starts slow, ends fast — use for exits |
+| `ease_out` | Starts fast, ends slow — use for entrances |
+| `ease_in_out` | Slow start and end — use for transitions between two stable states |
+| `spring` | Physics-based overshoot — native feel on iOS/Android |
+| `linear` | Constant speed — use for loaders and progress indicators |
+
+When omitted, easing defaults to `ease_out` for enter animations and `ease_in` for exit animations.
+
+**Chaining animations with `then`:**
+
+Use `then` to sequence animations on the same component.
+
+```ssdl
+#success_icon {
+  enter: scale_in(sm, spring) then bounce(xs)
+  reduced_motion: fade_in(xs)
+}
+```
+
+Each step in a `then` chain completes before the next begins. Reduced motion applies to the entire chain — specify a single reduced-motion alternative for the full sequence.
+
 ### 32.2 Shared element transitions
 
 ```ssdl
@@ -1841,7 +1948,51 @@ VALIDATION {
 }
 ```
 
-### 33.1 Explicit no-validation marker
+### 33.1 Cross-field validation
+
+Cross-field rules use the same `condition => message` syntax and may reference any number of model fields. Attach a `fields:` hint to tell the UI which inputs should show the error.
+
+```ssdl
+VALIDATION {
+  VAL-01: $email.empty => "Email is required"
+  VAL-04: length($password) < 8 => "Password must be at least 8 characters"
+  VAL-05: $confirm_password != $password => "Passwords do not match"
+    fields: [$confirm_password]
+  VAL-06: $end_date < $start_date => "End date must be after start date"
+    fields: [$start_date, $end_date]
+}
+```
+
+`fields:` is optional. When omitted the error is treated as a form-level (global) error. When present, the error is shown inline on the listed fields.
+
+Cross-field rules are evaluated on submit and re-evaluated when any of their referenced fields change after the first submit attempt.
+
+### 33.2 Async validation
+
+Use the `async:` modifier for rules that require a server round-trip. The rule declares the intent; the implementation lives in an `ACTIONS` function.
+
+```ssdl
+VALIDATION {
+  VAL-07: $username.empty => "Username is required"
+  VAL-08: async: checkUsernameAvailable($username)
+    when: $username.length >= 3
+    loading_msg: "Checking availability…"
+    error_msg: "Username is already taken"
+    fields: [$username]
+}
+```
+
+| Property | Meaning |
+|---|---|
+| `async:` | Reference to an ACTIONS function that returns `true` (valid) or `false` (invalid) |
+| `when:` | Guard — only run the async check when this condition is true (avoids unnecessary calls) |
+| `loading_msg:` | Copy shown while the check is in flight |
+| `error_msg:` | Copy shown when the check returns invalid |
+| `fields:` | Which inputs show the inline error (same as cross-field rules) |
+
+Async validation runs on field blur and on submit. Results are debounced — implementations should wait at least 300ms after the last keystroke before firing.
+
+### 33.3 Explicit no-validation marker
 
 Fields that intentionally have no validation must be marked to pass LINT-008. Use `validation: none` on the component:
 
@@ -1889,6 +2040,8 @@ Recommended validation display conventions:
 | Submit attempted | Show all relevant field errors |
 | User edits invalid field | Clear or live-update field error |
 | Server-side error | Show inline/global error as appropriate |
+| Cross-field rule fails on blur | Show on submit or when the second referenced field is blurred, not on the first field's blur |
+| Cross-field rule fails on submit | Show on all fields listed in `fields:`; show as form-level error if `fields:` omitted |
 
 ---
 
@@ -1982,6 +2135,8 @@ ACTIONS {
 
 Use `FLOW` for event-driven behavior in a concise form. `FLOW` owns event wiring only — see §28.3 for the authority chain.
 
+Lifecycle events used in `FLOW` (`screen.view`, `screen.first_view`, `screen.disappear`, `screen.destroy`, `app.foreground`, `app.background`) share the same vocabulary as §29.1. User-initiated events (`tap`, `input.change`, `keyboard.submit`, `scroll.near_end`, `long_press`, `swipe_left`, etc.) are FLOW-only. For analytics event triggers, prefer `screen.first_view` over `screen.view` to avoid duplicate fires on every re-navigation to the screen.
+
 ```ssdl
 FLOW {
   on screen.view do onScreenView()
@@ -2005,6 +2160,8 @@ A flow line has this shape:
 ```ssdl
 on <event> [target] [when <condition>] do <effect>
 ```
+
+**FLOW event names** and **component `on <event>:` directive names** share the same vocabulary — `tap`, `long_press`, `swipe_left`, `change`, `blur`, `submit`. The only difference is syntax: component blocks use `on <event>: <effect> [when <condition>]`; FLOW lines use `on <event> [#target] [when <condition>] do <effect>`. Lifecycle and system events always use dot-separated namespaces: `screen.view`, `api.success`, `scroll.end`, `keyboard.submit`.
 
 Examples:
 
@@ -2133,7 +2290,7 @@ Use `ANALYTICS` to specify product tracking. Include a `privacy` block to declar
 ```ssdl
 ANALYTICS {
   login_viewed {
-    trigger: screen.view
+    trigger: screen.first_view   // use screen.first_view to fire once per session; screen.view fires on every re-navigation to the screen
     props: {
       source: $entry_source
     }
@@ -2141,6 +2298,7 @@ ANALYTICS {
 
   login_submitted {
     trigger: tap #login_btn
+    dedup: none                  // allow multiple fires; user may retry after an error
     props: {
       source: $entry_source
       email_present: $email.exists
@@ -2149,6 +2307,7 @@ ANALYTICS {
 
   login_failed {
     trigger: LoginAPI.login.failure
+    dedup: none
     props: {
       error_code: response.status
     }
@@ -2158,9 +2317,34 @@ ANALYTICS {
     never_send: [$password, auth_token, refresh_token]
     email: hash_only
     user_id: allowed_after_auth
+    consent: required_before_fire  // do not fire any event until user has accepted analytics consent
   }
 }
 ```
+
+**Event fields:**
+
+| Field | Meaning | Default |
+|---|---|---|
+| `trigger` | What causes the event to fire | — (required) |
+| `props` | Event properties | `{}` |
+| `dedup` | Deduplication strategy | `session` |
+
+**`dedup` values:**
+
+| Value | Meaning |
+|---|---|
+| `session` | Fire at most once per app session (default for screen-view events) |
+| `screen_instance` | Fire at most once per screen push (re-entering the screen resets the guard) |
+| `none` | No deduplication — fire every time the trigger occurs |
+
+**`privacy.consent` values:**
+
+| Value | Meaning |
+|---|---|
+| `required_before_fire` | No events fire until the user has accepted analytics consent |
+| `anonymized_before_consent` | Events fire without user-identifying props until consent is granted |
+| `not_required` | Screen does not collect personally identifiable data; consent check is not needed |
 
 Rules:
 
@@ -2168,6 +2352,7 @@ Rules:
 - If emails or phone numbers are needed, specify hashing or redaction in the `privacy` block.
 - Every critical CTA should have an analytics decision: tracked, intentionally not tracked, or inherited from global tracking.
 - The `privacy` block is mandatory when the screen processes authentication, payment, or personal data.
+- The `privacy.consent` field is mandatory when the screen is subject to GDPR, CCPA, or equivalent consent requirements.
 
 ---
 
@@ -2219,6 +2404,41 @@ Recommended accessibility topics:
 | Contrast | `wcag_aa` (4.5:1) or `wcag_aaa` (7:1) |
 | Keyboard behavior | Return key and focus movement |
 | Reduced motion | Behavior when animations are disabled |
+| Roles | Semantic role overrides for non-obvious components |
+
+### 40.1 Semantic roles
+
+Each component type has a default inferred role (e.g., `Btn` → `button`, `Txt` → `text`, `Input` → `textfield`, `List` → `list`). Use the `roles:` block only to override the inferred role when a component is used in a non-standard semantic context.
+
+```ssdl
+A11Y {
+  roles {
+    #plan_card: listitem           // Card used as a list item inside a selection list
+    #section_title: heading(2)     // Txt used as a heading — level in parentheses
+    #error_banner: alert           // Banner that should interrupt screen reader flow
+    #loading_overlay: none         // Overlay should be invisible to accessibility tree
+  }
+}
+```
+
+**Common role values:**
+
+```txt
+button
+link
+heading(1-6)
+text
+textfield
+image
+list
+listitem
+alert          // Announces immediately when visible
+status         // Announces politely (lower priority than alert)
+dialog
+none           // Remove from accessibility tree entirely (decorative elements)
+```
+
+Roles map to `accessibilityRole` (React Native), `UIAccessibilityTraits` (iOS), and `android:accessibilityDelegate` (Android). `heading(n)` maps to heading level where supported.
 
 ---
 
@@ -2257,19 +2477,19 @@ ERRORS {
 Recommended error categories:
 
 ```txt
-validation
-network
-server
-permission
-authentication
-authorization
-rate_limit
-timeout
-conflict
-not_found
-empty_data
-offline
-unknown
+validation       // Client-side field or form validation failure
+network          // No network connectivity
+server           // 5xx response from server
+permission       // OS permission denied (camera, location, etc.)
+authentication   // 401 — user is not authenticated
+authorization    // 403 — user lacks the required role or permission
+rate_limit       // 429 — too many requests
+timeout          // Request exceeded timeout_ms threshold
+conflict         // 409 — state conflict (optimistic update failure, duplicate, etc.)
+not_found        // 404 — resource does not exist
+empty_data       // Successful fetch but no data to display
+offline          // App is in offline mode (distinct from a network error mid-request)
+unknown          // Unexpected error with no specific handler
 ```
 
 ---
@@ -2470,6 +2690,19 @@ AC
   Given 500 Then show generic error
 ```
 
+### 45.1 Compact mode grammar rules
+
+| Element | Compact form | Full form equivalent |
+|---|---|---|
+| Section header | `MODEL` (no braces) | `MODEL { ... }` |
+| Validation rule | `$email.empty => "Email is required"` | `VAL-01: $email.empty => "Email is required"` — IDs are auto-assigned during expansion |
+| Single action | `ACTION submitLogin()` + indented body | `ACTIONS { submitLogin() { ... } }` — no `{ }` around body; indentation delimits the block |
+| Multiple actions | Not supported — use full `ACTIONS { }` | `ACTIONS { fn1() { ... } fn2() { ... } }` |
+| Flow event | `tap #submit when $can_submit => submitLogin()` | `on tap #submit when $can_submit do submitLogin()` |
+| AC entry | `Given ... Then ...` (no ID) | `AC-01: Given ... Then ...` — IDs assigned during expansion |
+
+**ID assignment during expansion:** `VAL`, `AC`, `BR`, and `ERR` entries without explicit IDs are assigned IDs sequentially in source order (`VAL-01`, `VAL-02`…). If an entry already has an ID it is kept as-is. Gaps in numbering after partial expansion are allowed.
+
 Compact mode can be expanded into full mode before engineering handoff.
 
 ---
@@ -2540,6 +2773,7 @@ META {
   status: ready
   last_updated: 2026-05-31
   changelog: {
+    v1.1.0: "Unified on event: syntax, screen.view lifecycle vocabulary, cross-field and async validation, animation easing and chaining, A11Y roles, analytics dedup/consent, expanded input directives, initial: state declaration, feature flag fallback:, traceability guidance"
     v1.0.0: "Add rate-limit, server-error, and session-expiry coverage"
   }
 }
@@ -2622,11 +2856,11 @@ MODEL {
   $opened_from_session_expired: Boolean := false
   $error_msg?: String
   $submit_attempted: Boolean := false
-  $is_loading: Boolean := false
 
   $email_valid ==> matchesEmail(trim($email))
   $password_valid ==> length($password) >= 8
   $form_valid ==> $email_valid && $password_valid
+  $is_loading ==> @loading                         // derived from state; do not assign directly
   $can_submit ==> $form_valid && !$is_loading
 }
 
@@ -2652,6 +2886,7 @@ COPY {
   login.password_label: "Password"
   login.submit: "Log In"
   login.forgot_password: "Forgot password?"
+  login.remember_me: "Remember me"
   login.signup_prompt: "Don't have an account?"
   login.signup_link: "Create account"
   login.error.invalid_credentials: "Email or password is incorrect."
@@ -2717,7 +2952,7 @@ UI {
     align: stretch
     gap: md
     size: w:fill h:hug
-    children: [#email_input, #password_input, #forgot_link, #error_banner, #login_btn]
+    children: [#email_input, #password_input, #forgot_link, #remember_me_chk, #error_banner, #login_btn]
   }
 
   #email_input: Input {
@@ -2729,7 +2964,7 @@ UI {
     autocapitalize: none
     size: w:fill h:lg
     error: errorFor($email)
-    on_blur: validate $email
+    on blur: validate $email
     a11y: "Email address, required"
   }
 
@@ -2740,8 +2975,8 @@ UI {
     autocomplete: password
     size: same_w(#email_input) h:lg
     error: errorFor($password)
-    on_blur: validate $password
-    on_submit: submitLogin() when $can_submit
+    on blur: validate $password
+    on submit: submitLogin() when $can_submit
     a11y: "Password, required, secure text field"
   }
 
@@ -2751,14 +2986,22 @@ UI {
     pos: below(#password_input, sm)
     align: end
     size: w:hug h:md
-    on_tap: nav ForgotPassword
+    on tap: nav ForgotPassword
+  }
+
+  #remember_me_chk: Chk {
+    in: #form
+    label: copy.login.remember_me
+    bind: $remember_me
+    size: w:fill h:md
+    a11y: "Remember me"
   }
 
   #error_banner: Banner {
     in: #form
     type: error
     text: $error_msg
-    pos: below(#forgot_link, sm)
+    pos: below(#remember_me_chk, sm)
     size: w:fill h:wrap
     visible_when: $error_msg.exists
     animate: slide_down(sm)
@@ -2773,7 +3016,7 @@ UI {
     style: label_lg
     enabled_when: $can_submit
     loading_when: @loading
-    on_tap: submitLogin()
+    on tap: submitLogin()
     a11y: "Log In"
   }
 
@@ -2798,7 +3041,7 @@ UI {
     text: copy.login.signup_link
     pos: right_of(#signup_prompt, xs)
     size: w:hug h:hug
-    on_tap: nav Signup
+    on tap: nav Signup
   }
 
   #loading_overlay: Overlay {
@@ -2816,6 +3059,8 @@ UI {
 }
 
 STATES {
+  initial: @idle
+
   @idle {
     trigger: screen.view
     ui: show form, hide #error_banner, disable #login_btn if !$form_valid
@@ -2865,7 +3110,7 @@ STATE_TRANSITIONS {
 }
 
 LIFECYCLE {
-  on screen.appear do onScreenAppear()
+  on screen.view do onScreenView()
   on app.foreground do onAppForeground()
 }
 
@@ -2929,10 +3174,10 @@ BUSINESS_RULES {
 }
 
 ACTIONS {
-  onScreenAppear() {
+  onScreenView() {
     if $submit_attempted == false:
       set @idle
-    // Do not reset form state on re-appear; user may have returned from ForgotPassword
+    // Do not reset form state on re-view; user may have returned from ForgotPassword
   }
 
   onAppForeground() {
@@ -2951,8 +3196,7 @@ ACTIONS {
       set @invalid
       return
 
-    set @loading
-    $is_loading := true
+    set @loading           // $is_loading derived from @loading — no manual assignment needed
     $error_msg := null
 
     emit login_submitted {
@@ -2962,10 +3206,9 @@ ACTIONS {
 
     response = await LoginAPI.login({
       email: trim($email),
-      password: $password
+      password: $password,
+      remember_me: $remember_me
     })
-
-    $is_loading := false
 
     if response.status == 200:
       securelyStore("auth_token", response.body.token)
@@ -3037,6 +3280,7 @@ API {
     body: {
       email: String
       password: String
+      remember_me: Boolean
     }
 
     success 200: {
@@ -3085,7 +3329,8 @@ NAVIGATION {
 
 ANALYTICS {
   login_viewed {
-    trigger: screen.view
+    trigger: screen.first_view
+    dedup: session
     props: {
       source: $entry_source
     }
@@ -3093,6 +3338,7 @@ ANALYTICS {
 
   login_submitted {
     trigger: tap #login_btn
+    dedup: none
     props: {
       source: $entry_source
       email_present: $email.exists
@@ -3101,6 +3347,7 @@ ANALYTICS {
 
   login_success {
     trigger: LoginAPI.login.success
+    dedup: none
     props: {
       method: "email_password"
     }
@@ -3108,6 +3355,7 @@ ANALYTICS {
 
   login_failed {
     trigger: LoginAPI.login.failure
+    dedup: none
     props: {
       error_code: response.status
     }
@@ -3115,6 +3363,7 @@ ANALYTICS {
 
   forgot_password_tapped {
     trigger: tap #forgot_link
+    dedup: none
     props: {
       source: "login"
     }
@@ -3122,6 +3371,7 @@ ANALYTICS {
 
   signup_tapped {
     trigger: tap #signup_link
+    dedup: none
     props: {
       source: "login"
     }
@@ -3131,6 +3381,7 @@ ANALYTICS {
     never_send: [$password, auth_token, refresh_token]
     email: hash_only
     user_id: allowed_after_auth
+    consent: required_before_fire
   }
 }
 
@@ -3141,6 +3392,7 @@ A11Y {
     #email_input,
     #password_input,
     #forgot_link,
+    #remember_me_chk,
     #login_btn,
     #signup_link
   ]
@@ -3148,6 +3400,7 @@ A11Y {
   screen_reader {
     #email_input: "Email address, required"
     #password_input: "Password, required, secure text field"
+    #remember_me_chk: "Remember me, checkbox"
     #login_btn: "Log In button"
     #error_banner: announce_when_visible
   }
@@ -3257,7 +3510,13 @@ ACCEPTANCE {
     Given screen reader is enabled
     Then fields, buttons, errors, and navigation links are announced correctly
     And #error_banner is announced when it appears
+
+  AC-13:
+    Given user checks #remember_me_chk
+    When login succeeds
+    Then remember_me: true is sent in the LoginAPI.login request body
 }
+
 ```
 
 ---
@@ -3456,7 +3715,31 @@ ascii          // ASCII-only (iOS)
 
 Note: `password` keyboard type is handled by the `Pwd` component; do not set `keyboard:` on `Pwd`.
 
-### 48.9 Animation tokens
+### 48.9 Autocomplete types
+
+Use `autocomplete:` on Input, Pwd, and Search components to hint the OS credential/autofill system.
+
+```txt
+email
+password
+new_password      // New password field — suppresses autofill, encourages strong suggestion
+current_password  // Existing password field — triggers credential autofill
+name
+given_name
+family_name
+username
+phone
+address
+postal_code
+country
+cc_number         // Credit card number
+cc_exp            // Credit card expiry
+cc_cvc            // Credit card CVC
+one_time_code     // SMS OTP
+off               // Explicitly disable autocomplete
+```
+
+### 48.10 Animation tokens
 
 **Enter/exit:**
 
@@ -3487,11 +3770,13 @@ spin
 
 **Speed tokens:** `xs` (~100ms), `sm` (~200ms), `md` (~300ms), `lg` (~500ms), `xl` (~700ms)
 
-**Shared element:**
+**Shared element transition (component-level):**
 
 ```txt
 transition: shared(<key>)
 ```
+
+Use `transition: shared(<key>)` on a component to declare it participates in a shared-element transition. The `<key>` string must match the declaration on the corresponding component in the destination screen. Both source and destination screens must declare the same key; mismatched keys produce no animation. See §32.2 for ANIMATION-level declaration.
 
 ---
 
@@ -3515,6 +3800,7 @@ Use these rules when the spec contains overlapping directives.
 | `animate:` and `reduced_motion: instant` (from A11Y or ANIMATION) | `reduced_motion` always wins; `animate:` is the intended motion, `reduced_motion` is the accessible fallback. |
 | `STATES` and `STATE_TRANSITIONS` conflict | `STATE_TRANSITIONS` is canonical; update `STATES` to match. |
 | Same guard encoded in both `BUSINESS_RULES` and `ACTIONS` | `ACTIONS` is authoritative for execution; `BUSINESS_RULES` documents intent. Remove the guard from whichever section it fits less naturally. |
+| `pos: below(#anchor)` where `#anchor` has `visible_when` or `hidden_when` | When the anchor is hidden, treat `pos` as `below(next_visible_sibling_above)`. **Preferred:** place conditional elements inside a container and rely on container ordering rather than anchoring to a conditionally visible component. |
 
 ---
 
@@ -3566,8 +3852,10 @@ Use this before marking a screen spec `ready`.
 ### 50.5 States and lifecycle
 
 - [ ] `STATES` covers all meaningful screen states.
+- [ ] `STATES` declares `initial:`.
 - [ ] `STATE_TRANSITIONS` is present for screens with three or more states.
-- [ ] `LIFECYCLE` is present for screens that need to respond to re-appear, foreground, or background events.
+- [ ] Every state in `STATES` is reachable via `STATE_TRANSITIONS`.
+- [ ] `LIFECYCLE` is present for screens that need to respond to re-view, foreground, or background events.
 - [ ] Lifecycle handlers that perform async work specify failure behavior.
 
 ### 50.6 Animation
@@ -3599,10 +3887,15 @@ Use this before marking a screen spec `ready`.
 - [ ] Parameterized copy uses ICU format where needed.
 - [ ] Analytics events include trigger and properties.
 - [ ] `ANALYTICS.privacy` block is present for auth/payment/personal-data screens.
+- [ ] `ANALYTICS.privacy.consent` is declared for screens subject to consent requirements.
+- [ ] Analytics events declare `dedup:` strategy.
 - [ ] Accessibility focus order is listed.
 - [ ] Screen reader labels are included for key elements.
+- [ ] Non-obvious semantic roles are declared in `A11Y.roles`.
 - [ ] `contrast:` is specified in `A11Y`.
-- [ ] Acceptance criteria cover happy path, validations, errors, navigation, re-appear behavior, and accessibility.
+- [ ] `NAVIGATION` destinations are consistent with `EXIT` destinations.
+- [ ] `ACTORS.systems` entries correspond to API or DATA entries.
+- [ ] Acceptance criteria cover happy path, validations, errors, navigation, re-view behavior, and accessibility.
 
 ---
 
@@ -3634,8 +3927,15 @@ LINT-020: OPEN_QUESTIONS with blocks: ready prevent status: ready.
 LINT-021: Every LIFECYCLE event handler must reference a defined ACTIONS function or inline effect.
 LINT-022: ANALYTICS.privacy block is required when the screen processes auth, payment, or personal data.
 LINT-023: STATE_TRANSITIONS must be present when STATES defines three or more states.
-LINT-024: Every animate: directive must have a corresponding reduced_motion alternative in ANIMATION.
+LINT-024: Every animate: or transition: directive must have a corresponding reduced_motion alternative in ANIMATION.
 LINT-025: Screen variants (extends) must not redefine SCREEN version; OVERRIDE is the only permitted diff mechanism.
+LINT-029: Every state defined in STATES must be reachable via at least one transition in STATE_TRANSITIONS (when STATE_TRANSITIONS is present).
+LINT-030: Every destination in NAVIGATION must also appear in EXIT (and vice versa); entries present in one but absent from the other must have a // reason: comment.
+LINT-031: Every component ID referenced in FLOW event targets must exist in the UI section.
+LINT-032: Every entry in ACTORS.systems must correspond to an API or DATA section entry, or carry a // reason: comment explaining the exception.
+LINT-026: Derived fields (==>) must not form circular dependencies; each derived field's dependency graph must be acyclic.
+LINT-027: STATES must declare initial: when STATE_TRANSITIONS is present; the declared initial state must be defined in STATES.
+LINT-028: ANALYTICS.privacy.consent must be present when ANALYTICS.privacy block is required (auth/payment/personal-data screens).
 ```
 
 ---
@@ -3654,7 +3954,7 @@ A final review pass was applied to this specification. The findings below descri
 | `no_validation` referenced in LINT-008 but undefined. | Spec fails its own lint rule. | Defined `validation: none` syntax on components and `$field: no_validation` in VALIDATION. |
 | STATE_TRANSITIONS and STATES overlapped with no defined authority. | Conflicting state machine representations. | Declared STATE_TRANSITIONS as machine-readable canonical form; STATES as human summary. |
 | FLOW, BUSINESS_RULES, and ACTIONS encoded the same guards redundantly. | Triple-encoding of conditions caused drift between sections. | Defined authority chain in §28.3: ACTIONS owns execution, BUSINESS_RULES owns intent, FLOW owns event wiring. |
-| Event vocabulary missing long_press, swipe, appear, disappear. | Mobile-critical events could not be expressed. | Added on_long_press, on_swipe_*, on_appear, on_disappear, on_select to §27. |
+| Event vocabulary missing long_press, swipe, appear, disappear. | Mobile-critical events could not be expressed. | Added `on long_press:`, `on swipe_*:`, `on appear:`, `on disappear:`, `on select:` to §27 using unified `on <event>:` syntax. |
 | No screen lifecycle events beyond screen.view. | Re-appear, foreground, and background behaviors underdefined. | Added LIFECYCLE section (§29) with event vocabulary. |
 | No OS permissions declaration. | Permission-denied states omitted from specs. | Added PERMISSIONS section (§30). |
 | No feature flag declaration. | Flag-gated components scattered across visible_when without registry. | Added FEATURE_FLAGS section (§31). |
@@ -3667,11 +3967,13 @@ A final review pass was applied to this specification. The findings below descri
 | ANALYTICS_PRIVACY was a separate top-level block inconsistently placed. | Privacy rules drifted from the analytics events they governed. | Moved to analytics { privacy { ... } } sub-block in §39. |
 | No screen variant/inheritance mechanism. | Similar screens required full duplication. | Added extends declaration and OVERRIDE block in §44. |
 | No contrast token in A11Y. | Accessibility contrast requirement ambiguous. | Added contrast: wcag_aa / wcag_aaa to A11Y vocabulary and example. |
-| List/collection behavior underdefined. | Pagination, selection, empty state left to engineers. | Added pagination, selection, empty_state, and on_scroll_end to collection binding in §26. |
+| List/collection behavior underdefined. | Pagination, selection, empty state left to engineers. | Added pagination, selection, empty_state, and `on scroll.end:` to collection binding in §26. |
 | ACTORS.systems lacked type guidance. | System actors disconnected from API section. | Added guidance: each system actor should correspond to an API or DATA entry. |
 | Version upgrade path not addressed. | Teams had no way to track spec changes. | Added META.changelog field in §7. |
 
-No unresolved gaps remain at v1.0.0. Teams may still customize token names, component taxonomy, or lint rules to match their design system.
+Known gaps identified in the v0→v1 review were resolved in v1.0.0. A subsequent pass (v1.1.0) addressed additional gaps: cross-field and async validation, animation easing and `then` chaining, semantic roles in A11Y, analytics deduplication and consent, unified `on event:` syntax, `screen.view` / `screen.first_view` lifecycle vocabulary, `initial:` state declaration, `fallback:` for feature flags, and expanded component directives (`autocomplete`, `error:`, `test_id:`, `min/max/step`, `checked_when`, etc.).
+
+SSDL is intentionally extensible. Teams should document additions in a project-level `SSDL_EXTENSIONS.md` covering custom token names, component taxonomy additions, project-specific lint rules, and platform-specific directive overrides.
 
 ---
 
@@ -3680,12 +3982,12 @@ No unresolved gaps remain at v1.0.0. Teams may still customize token names, comp
 1. Draft the screen in compact mode.
 2. Declare `FEATURE_FLAGS` and `PERMISSIONS` before expanding the model.
 3. Expand `MODEL`, `UI`, `FLOW`, and `ACTIONS`.
-4. Add `STATES`, `STATE_TRANSITIONS`, and `LIFECYCLE`.
-5. Add `ANIMATION` with `reduced_motion` alternatives.
-6. Add `VALIDATION`, `BUSINESS_RULES`, `API`, `ERRORS`, and `NAVIGATION`.
-7. Add `ANALYTICS` (with `privacy` block) and `A11Y`.
-8. Write `ACCEPTANCE` criteria including re-appear and error paths.
-9. Run the completeness checklist.
+4. Add `STATES` (with `initial:`), `STATE_TRANSITIONS`, and `LIFECYCLE`.
+5. Add `VALIDATION` (including cross-field and async rules), `BUSINESS_RULES`, `API`, `ERRORS`, and `NAVIGATION`.
+6. Add `ANIMATION` with `reduced_motion` alternatives.
+7. Add `ANALYTICS` (with `privacy` and `consent` blocks) and `A11Y` (including `roles`).
+8. Write `ACCEPTANCE` criteria covering happy path, validations, errors, navigation, re-view behavior, and accessibility.
+9. Run the completeness checklist (§50).
 10. Resolve `OPEN_QUESTIONS` or mark remaining ones with `blocks:` and `owner:`.
 11. Mark `META.status: ready`.
 
@@ -3776,6 +4078,8 @@ UI {
 }
 
 STATES {
+  initial: @idle
+
   @idle { trigger: screen.view }
   @loading { trigger: async.started }
   @error { trigger: async.failed }
@@ -3789,7 +4093,7 @@ STATE_TRANSITIONS {
 }
 
 LIFECYCLE {
-  on screen.appear do onScreenAppear()
+  on screen.view do onScreenView()
   on app.foreground do onAppForeground()
 }
 
@@ -3810,7 +4114,7 @@ BUSINESS_RULES {
 }
 
 ACTIONS {
-  onScreenAppear() {
+  onScreenView() {
     set @idle
   }
 
@@ -3888,7 +4192,52 @@ ACCEPTANCE {
 
 ---
 
-## 55. Closing recommendation
+## 55. Spec-to-implementation traceability
+
+SSDL assigns stable IDs to business rules (`BR-xx`), validation rules (`VAL-xx`), error cases (`ERR-xx`), and acceptance criteria (`AC-xx`). Teams should carry these IDs into implementation to make the connection between spec and code auditable.
+
+### 55.1 Recommended traceability patterns
+
+**In source code** — reference the rule ID in a comment near the implementation:
+
+```swift
+// BR-03: redirect to $redirect_to on successful login
+if let redirectTo = state.redirectTo {
+    navigator.replace(redirectTo)
+}
+```
+
+```typescript
+// VAL-02: email format validation
+if (!isValidEmail(email.trim())) {
+  setError('email', copy.login.error.invalid_email)
+}
+```
+
+**In test files** — use the AC ID as the test name or description:
+
+```typescript
+describe('AC-07: successful login stores tokens and navigates', () => {
+  it('stores auth_token and refresh_token in secure storage', ...)
+  it('navigates to Home when no redirect_to param', ...)
+})
+```
+
+**In PR descriptions and commit messages** — cite the rule IDs being implemented:
+
+```
+feat(login): implement BR-03 redirect-after-login and VAL-01/02 email validation
+```
+
+### 55.2 What NOT to put in implementation code
+
+- Do not replicate spec prose in code comments — the spec is the source of truth for intent.
+- Do not embed `AC-xx` IDs in production runtime code — they belong in tests and tooling only.
+- Do not invent new IDs in implementation; only reference IDs that exist in the spec.
+
+---
+
+## 56. Closing recommendation
 
 Use SSDL as a shared contract. Keep visual design details in your design tool, but use SSDL to make the behavior, data, layout intent, state transitions, lifecycle, permissions, animations, edge cases, analytics, accessibility, and QA expectations explicit.
 
@@ -3923,3 +4272,21 @@ Key additions in v1.0.0 over the initial draft:
 - `pagination:` and `empty_state:` on collection components
 - `contrast:` in A11Y vocabulary
 - 10 new lint rules (LINT-016 through LINT-025)
+
+Key additions in v1.1.0:
+
+- Unified `on event:` syntax — component blocks and FLOW share the same event vocabulary; `on_*` prefix removed
+- `screen.view` / `screen.first_view` — canonical lifecycle event names replacing `screen.appear`
+- `initial:` declaration in `STATES` — explicit initial state required when `STATE_TRANSITIONS` is present
+- Cross-field validation (`fields:`) and async validation (`async:`) in `VALIDATION`
+- Animation easing tokens and `then` chaining for sequenced animations
+- `A11Y.roles` block — semantic role overrides with inferred defaults from component type
+- Analytics `dedup:` field and `privacy.consent:` field with vocabulary and LINT-028
+- `fallback:` field in `FEATURE_FLAGS` — separate from `default:`, covers flag evaluation failure
+- Expanded component directives: `label:`, `placeholder:`, `helper_text:`, `error:`, `value:`, `min:`, `max:`, `step:`, `autocomplete:`, `autocapitalize:`, `checked_when:`, `selected_when:`, `disabled_when:`, `test_id:`
+- §48.9 `autocomplete:` vocabulary — full credential/autofill type list
+- §55 spec-to-implementation traceability — patterns for source code, tests, and PR descriptions
+- Derived field rules: circular dependency prohibition, topological evaluation order, state-as-Boolean pattern (`$is_loading ==> @loading`)
+- `ACTORS.secondary` removed; `primary` / `systems` fields documented with definition table
+- Error category descriptions added; `timeout` category added
+- 7 new lint rules (LINT-026 through LINT-032)
