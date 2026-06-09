@@ -107,9 +107,9 @@ Read every file in `docs/screens/v2/` before generating any output. The canonica
 ## 3 — TECH STACK
 
 ```html
-<!-- WebAwesome design system -->
-<link rel="stylesheet" href="https://ka-f.webawesome.com/webawesome@3.8.0/styles/webawesome.css" />
-<script type="module" src="https://ka-f.webawesome.com/webawesome@3.8.0/webawesome.loader.js"></script>
+<!-- DaisyUI + Tailwind CSS -->
+<link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css" />
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
 
 <!-- Mithril.js SPA framework -->
 <script src="https://unpkg.com/mithril/mithril.min.js"></script>
@@ -271,47 +271,49 @@ On viewports ≤ 430 px: shell fills edge-to-edge (responsive fallback for real 
 
 ---
 
-## 6 — DESIGN SYSTEM — WebAwesome
+## 6 — DESIGN SYSTEM — DaisyUI + Tailwind CSS
 
-Use WebAwesome (`wa-*`) components throughout. Do not hand-write button, input, card, or badge HTML — use the appropriate WebAwesome element. Key mappings:
+Use DaisyUI component classes with Tailwind CSS utilities throughout. Do not hand-write button, input, card, or badge CSS — use DaisyUI class names. Key mappings:
 
-| SSDL concept | WebAwesome element |
+| SSDL concept | DaisyUI + Tailwind |
 |---|---|
-| PrimaryButton | `<wa-button appearance="filled">` |
-| OutlinedButton | `<wa-button appearance="outlined">` |
-| TextButton | `<wa-button appearance="plain">` |
-| TextField (outlined) | `<wa-input label="...">` or `<wa-textarea>` |
-| Card / Surface | `<wa-card>` |
-| StatusBadge | `<wa-badge>` with custom variant class |
-| Tab bar (top) | `<wa-tab-group>` |
-| Bottom navigation | custom CSS — no native wa-* equivalent |
-| Divider | `<wa-divider>` |
-| Alert / ErrorBanner | `<wa-alert>` |
-| Dialog | `<wa-dialog>` |
-| Skeleton loader | `<wa-skeleton>` |
-| Progress (spinner) | `<wa-spinner>` |
-| Icon | `<wa-icon name="...">` |
-| Avatar | `<wa-avatar>` |
-| Checkbox | `<wa-checkbox>` |
-| Radio | `<wa-radio>` inside `<wa-radio-group>` |
-| Select / Dropdown | `<wa-select>` with `<wa-option>` |
-| Switch | `<wa-switch>` |
+| PrimaryButton | `<button class="btn btn-primary">` |
+| OutlinedButton | `<button class="btn btn-outline btn-primary">` |
+| TextButton | `<button class="btn btn-ghost">` |
+| TextField (outlined) | `<input class="input input-bordered">` or `<textarea class="textarea textarea-bordered">` |
+| Card / Surface | `<div class="card bg-base-100 shadow-sm">` |
+| StatusBadge | `<span class="badge badge-warning">` etc. (see color mapping below) |
+| Tab bar (top) | `<div class="tabs">` with `<a class="tab">` |
+| Bottom navigation | custom — use Tailwind flex utilities |
+| Divider | `<div class="divider">` |
+| Alert / ErrorBanner | `<div class="alert alert-error">` |
+| Dialog | `<dialog class="modal">` |
+| Skeleton loader | `<div class="skeleton h-4 w-full">` |
+| Progress (spinner) | `<span class="loading loading-spinner">` |
+| Icon | inline SVG (Heroicons recommended) or emoji |
+| Avatar | `<div class="avatar"><div class="w-10 rounded-full"><img/></div></div>` |
+| Checkbox | `<input type="checkbox" class="checkbox">` |
+| Radio | `<input type="radio" class="radio">` inside `<div class="form-control">` |
+| Select / Dropdown | `<select class="select select-bordered">` |
+| Switch | `<input type="checkbox" class="toggle">` |
 
-**Color tokens:** Use WebAwesome's CSS custom properties (`--wa-color-primary-*`, `--wa-color-neutral-*`, `--wa-color-danger-*`, `--wa-color-success-*`, `--wa-color-warning-*`) instead of hard-coded colors.
+**Theming:** DaisyUI 5 uses `data-theme` attributes on `<html>` or any container. Set `data-theme="light"` for the app shell (mobile-friendly). Override CSS variables via `:root` for custom accent colors.
 
-**Typography:** Use WebAwesome typography classes or standard system-ui font stack. Do not import external fonts.
+**Color tokens:** Use Tailwind CSS utility classes (`text-primary`, `bg-base-100`, `text-error`, `bg-success`, etc.) for DaisyUI theme-aware colors. The Tailwind `@tailwindcss/browser@4` CDN build includes DaisyUI 5's theme tokens.
+
+**Typography:** Use Tailwind's built-in font stack (system-ui) — no external fonts needed. Apply DaisyUI's `prose` class for rich text blocks.
 
 **Status badge color mapping:**
 
-| Status | WebAwesome variant |
+| Status | DaisyUI badge class |
 |---|---|
-| PENDING / SUBMITTED | `warning` |
-| CLAIMED / ASSIGNED / ACTIVE | `primary` |
-| READY_FOR_PICKUP / READY | `success` |
-| OUT_FOR_DELIVERY / PICKED_UP | `primary` (tinted) |
-| DELIVERED / ACCEPTED | `success` |
-| CANCELLED / REVOKED / FAILED | `danger` |
-| DRAFT / SUSPENDED / INACTIVE | `neutral` |
+| PENDING / SUBMITTED | `badge badge-warning` |
+| CLAIMED / ASSIGNED / ACTIVE | `badge badge-primary` |
+| READY_FOR_PICKUP / READY | `badge badge-success` |
+| OUT_FOR_DELIVERY / PICKED_UP | `badge badge-info` |
+| DELIVERED / ACCEPTED | `badge badge-success` |
+| CANCELLED / REVOKED / FAILED | `badge badge-error` |
+| DRAFT / SUSPENDED / INACTIVE | `badge badge-neutral` |
 
 ---
 
@@ -541,15 +543,15 @@ Map SSDL lifecycle states to Mithril component state:
 
 | SSDL state | Mithril equivalent |
 |---|---|
-| `@loading` | `this.isLoading = true` → show `<wa-spinner>` or `SkeletonList` |
+| `@loading` | `this.isLoading = true` → show `<span class="loading loading-spinner">` or `SkeletonList` |
 | `@loaded` | `this.isLoading = false`, data populated |
-| `@error` | `this.error = msg` → show `<wa-alert variant="danger">` |
+| `@error` | `this.error = msg` → show `<div class="alert alert-error">` |
 | `@empty` | `items.length === 0` → show `EmptyState` component |
 | SSDL `$computed ==>` | Mithril getter: `get canSubmit() { return ... }` or plain function |
 | SSDL `ACTIONS { fn() }` | Plain component method called from `onclick:` |
 | SSDL `navigate_to(Screen, params)` | `Router.push('screen-id', params)` |
 | SSDL `replace_stack` | `Router.replace('screen-id', params)` |
-| SSDL `modal` | Rendered inline with CSS absolute overlay, or `<wa-dialog>` |
+| SSDL `modal` | Rendered inline with CSS absolute overlay, or `<dialog class="modal">` |
 
 For async actions: simulate API latency with `setTimeout(fn, 300–600)`. Calls always succeed (happy path first). A `[Fail]` dev button on relevant screens can trigger the error state for testing.
 
@@ -561,18 +563,18 @@ Implement every screen from the SSDL files. For each screen:
 
 1. **Header / TopBar** — match the screen's `ROUTE` and navigation context (back arrow when in a stack; no back on tab roots)
 2. **State** — initialise all MODEL fields listed in the SSDL
-3. **UI** — render the UI tree defined in the screen's UI block, using WebAwesome components
+3. **UI** — render the UI tree defined in the screen's UI block, using DaisyUI component classes
 4. **Actions** — wire all ACTIONS to buttons/inputs
 5. **Navigation** — implement all EXIT transitions exactly as specified in the SSDL
 6. **Loading / error / empty states** — implement all three for every list screen
 
-Modals (claim preview, confirm dialog, delivery failure reason picker, etc.) use `<wa-dialog>` with `open` attribute toggled by Mithril state.
+Modals (claim preview, confirm dialog, delivery failure reason picker, etc.) use `<dialog class="modal">` with `open` attribute toggled by Mithril state.
 
 ---
 
 ## 13 — DEV PANEL (prototype scaffolding only)
 
-A floating `⚙ Dev` button fixed to the bottom-right corner of the viewport (outside the phone frame). Clicking opens a panel (use `<wa-dialog>` or a fixed sidebar) with:
+A floating `⚙ Dev` button fixed to the bottom-right corner of the viewport (outside the phone frame). Clicking opens a panel (use `<dialog class="modal">` or a fixed sidebar) with:
 
 1. **Session Presets** — tap to instantly load grant set and navigate to that role's home:
    - 🛒 Customer
@@ -583,7 +585,7 @@ A floating `⚙ Dev` button fixed to the bottom-right corner of the viewport (ou
    - 🏢 Outlet Admin
    - 🔑 Permission Admin
 
-2. **Individual grant toggles** — `<wa-checkbox>` for every grant string in `GRANT_PRESETS`, grouped by domain prefix.
+2. **Individual grant toggles** — `<input type="checkbox" class="checkbox">` for every grant string in `GRANT_PRESETS`, grouped by domain prefix.
 
 3. **Reset** button → `Store.session.grants = []`, navigate to PhoneEntry.
 
@@ -608,7 +610,7 @@ Before finishing, verify:
 - [ ] Dev panel presets all work and nav resets correctly
 - [ ] Every list screen has loading (skeleton), empty, and error states
 - [ ] Every form validates inputs before enabling submit (per SSDL MODEL computed fields)
-- [ ] Modals use `<wa-dialog>`, not custom CSS overlays
+- [ ] Modals use `<dialog class="modal">`, not custom CSS overlays
 - [ ] No `lorem ipsum` text anywhere — all data from MOCK DATA section or SSDL copy keys
 - [ ] No references to `docs/screens/v1/` or `prototypes/v1/` files
 - [ ] Currency always displayed as "KES X.XX" (from minor units)
