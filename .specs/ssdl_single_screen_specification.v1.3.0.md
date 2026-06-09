@@ -1,6 +1,6 @@
 # SSDL: Single-Screen Specification Definition Language
 
-**Version:** 1.2.0
+**Version:** 1.3.0
 **Artifact type:** Markdown specification
 **Purpose:** Define a compact, expressive, text-first format for specifying a single mobile app screen, including UI/UX, layout hints, component nesting, business logic, state behavior, lifecycle, permissions, animations, navigation, data/API contracts, analytics, accessibility, errors, and acceptance criteria.
 
@@ -743,7 +743,6 @@ Concise example:
 | `QRCode` | Display-only QR code generated from a value |
 | `Lottie` | JSON-driven animation — success bursts, empty state illustrations, loading delight |
 | `MapView` | Embedded interactive or static map |
-| `DragHandle` | Visual drag affordance — bottom sheet grab bar, reorderable list handle |
 | `Divider` | Visual divider |
 | `Spacer` | Flexible empty space |
 
@@ -785,8 +784,10 @@ Concise example:
 | `Link` | Tappable text/link |
 | `MenuBtn` | Button opening a menu |
 | `FAB` | Floating action button — single primary action |
-| `SpeedDial` | FAB that expands into a set of sub-action buttons — Material Design pattern |
-| `ContextMenu` | Long-press or right-click contextual action list anchored to a component |
+| `SpeedDial` | FAB that expands into a set of sub-action buttons — Material Design pattern; children are `SpeedDialItem` |
+| `SpeedDialItem` | Individual action in a `SpeedDial` — icon + text + tap handler |
+| `ContextMenu` | Long-press or right-click contextual action list anchored to a component; children are `ContextMenuItem` |
+| `ContextMenuItem` | Individual item in a `ContextMenu` — text + optional icon + optional destructive flag |
 
 ### 16.4 Feedback components
 
@@ -801,13 +802,10 @@ Concise example:
 | `Skeleton` | Loading placeholder for a content region |
 | `Progress` | Progress indicator — use `style: linear` for a track bar or `style: circular` for a ring; use `indeterminate: true` when progress is unknown |
 | `StepIndicator` | Step/page progress — dots, numbers, or bars indicating position in a funnel or onboarding flow |
-| `EmptyState` | Structured zero-data region — illustration + title + body + CTA |
-| `ErrorState` | Structured error region — same shape as `EmptyState` but semantically distinct |
+| `EmptyState` | Structured state region — illustration + title + description + CTA. Use `type:` to express intent: `empty` (no data), `error` (load failed), `offline`, `no_results`, `permission_denied`, `custom`. |
 | `LoadingOverlay` | Full-screen blocking spinner with optional message and cancel |
-| `PullRefreshIndicator` | Visual indicator shown during an active pull-to-refresh gesture |
 | `Modal` | General-purpose modal dialog |
-| `DialogBox` | Simple message dialog — title + message + one or two action buttons; more constrained than `Modal` |
-| `ConfirmDialog` | Destructive two-button confirmation — title + message + confirm (destructive) + cancel |
+| `Dialog` | Focused dialog — title + message + confirm button + optional cancel; use `destructive: true` for destructive confirm actions. Replaces `ConfirmDialog` and `DialogBox`. |
 | `ActionSheet` | Option list presented as an overlay — iOS action sheet / Android bottom option menu |
 | `Sheet` | Bottom sheet content container |
 | `Popover` | Anchored floating panel — can contain interactive content; distinct from `Tooltip` which is read-only |
@@ -822,11 +820,9 @@ Concise example:
 | `Scroll` | Scrollable container |
 | `PullToRefresh` | Refresh trigger wrapper around a `Scroll` — declares pull gesture and refresh handler |
 | `VStack` | Vertical stack |
-| `HStack` | Horizontal stack |
-| `WrapStack` | Horizontal stack that wraps items to the next line — chip groups, tag clouds, flexible button rows |
+| `HStack` | Horizontal stack; use `wrap: true` for wrapping chip/tag rows (replaces `WrapStack`) |
 | `ZStack` | Layered stack |
-| `Grid` | Regular-column grid layout |
-| `Masonry` | Irregular-column grid — Pinterest-style; column count with variable item heights |
+| `Grid` | Regular-column grid layout; use `masonry: true` for irregular (Pinterest-style) item heights |
 | `Card` | Grouped content container |
 | `Section` | Semantic content group |
 | `FormGroup` | Logical grouping of related form fields with a shared section label, helper text, and error state |
@@ -846,8 +842,7 @@ Concise example:
 | `Tabs` | Inline tab set within a screen (content switching, not navigation) |
 | `Accordion` | Expandable/collapsible section with a tappable header |
 | `Collapsible` | Generic show/hide wrapper — no built-in header affordance; use when you supply your own trigger |
-| `Carousel` | Horizontal pageable item strip — partial peek of adjacent items, snap-to-item |
-| `Pager` | Full-bleed swipeable pages — items fill the viewport; no peek |
+| `Carousel` | Pageable item strip — use `fill: true` for full-bleed pages (replaces `Pager`); default shows partial peek of adjacent items |
 | `SearchBar` | Full search UI with input, cancel button, and optional filter affordance; wraps `Search` input |
 
 ---
@@ -855,6 +850,8 @@ Concise example:
 ## 16a. Component-specific directives and examples
 
 This section documents directives, A11Y defaults, and SSDL examples for every non-trivial component added in v1.2.0. Standard directives (`pos`, `size`, `bind`, `visible_when`, `on tap`, `a11y`, etc.) always apply. Only component-specific additions are listed per entry.
+
+**Example style rule:** Never include a directive in an example if it is set to its default value. Examples should show only the directives that change behavior from the default. This keeps examples short and prevents authors from copy-pasting noise into production specs.
 
 ---
 
@@ -880,7 +877,6 @@ This section documents directives, A11Y defaults, and SSDL examples for every no
   source: "animations/login_success.json"
   autoplay: true
   loop: false
-  speed: 1.0
   visible_when: @success
   on complete: nav Home
 }
@@ -943,7 +939,7 @@ This section documents directives, A11Y defaults, and SSDL examples for every no
 
 | Directive | Meaning |
 |---|---|
-| `label:` | Tag text — copy key or inline string |
+| `text:` | Tag text — copy key or inline string |
 | `removable:` | Boolean — show remove affordance |
 | `style:` | `filled` / `outline` / `ghost` / `tonal` — see §48.18 |
 | `on remove:` | Action when user taps the remove affordance |
@@ -953,7 +949,7 @@ This section documents directives, A11Y defaults, and SSDL examples for every no
 ```ssdl
 #category_tag: Tag {
   in: #filter_row
-  label: $category.name
+  text: $category.name
   style: tonal
   removable: true
   on remove: removeFilter($category)
@@ -1010,7 +1006,7 @@ This section documents directives, A11Y defaults, and SSDL examples for every no
 | Directive | Meaning |
 |---|---|
 | `value:` | Primary number — Number, Money, or `$field` |
-| `label:` | Descriptor below the value |
+| `subtitle:` | Descriptor below the value |
 | `trend:` | `up` / `down` / `neutral` — see §48.24 |
 | `trend_value:` | Trend magnitude text — `"+12%"` or `$field` |
 
@@ -1020,7 +1016,7 @@ This section documents directives, A11Y defaults, and SSDL examples for every no
 #revenue_stat: Stat {
   in: #dashboard_row
   value: $metrics.revenue
-  label: "Revenue this month"
+  subtitle: "Revenue this month"
   trend: up
   trend_value: $metrics.revenue_change_pct
   style: heading_lg
@@ -1089,24 +1085,23 @@ This section documents directives, A11Y defaults, and SSDL examples for every no
   in: #payment_section
   value: $payment.qr_payload
   size: xl
-  error_correction: M
   a11y: "QR code for payment — scan with your banking app"
 }
 ```
 
 ---
 
-### 16a.11 DragHandle
+### 16a.11 DragHandle (removed — use convention pattern)
 
-No component-specific directives. Pair with `behavior: drag_to_reorder` on the parent or `behavior: swipe_to_dismiss` on a containing `Sheet`.
-
-**A11Y default role:** `button` with label `"Drag to reorder"` or `"Drag to resize"`.
+`DragHandle` is not a distinct component type. Use a `Divider` or `Icon` with the drag indicator icon, positioned at the top-center of a `Sheet`, with `a11y:` set to `"Drag to resize"` or `"Drag to reorder"`. Pair the parent container with `behavior: drag_to_reorder` or `behavior: swipe_to_dismiss`.
 
 ```ssdl
-#sheet_handle: DragHandle {
+// Convention pattern — no DragHandle type needed
+#sheet_handle: Divider {
   in: #bottom_sheet
   pos: top.center
   size: w:md h:xxs
+  style: pill                    // design system token for the rounded pill shape
   a11y: "Drag to resize panel"
 }
 ```
@@ -1335,7 +1330,7 @@ No component-specific directives. Pair with `behavior: drag_to_reorder` on the p
 | `max_length:` | Character limit |
 | `bind:` | Binds to a `Text` field |
 | `placeholder:` | Text shown when empty |
-| `on content_change:` | Action fired on edit |
+| `on change:` | Action fired on edit — aligns with §27 event vocabulary |
 
 **A11Y default role:** `textfield`.
 
@@ -1347,56 +1342,109 @@ No component-specific directives. Pair with `behavior: drag_to_reorder` on the p
   bind: $post_body
   placeholder: copy.compose.body_placeholder
   max_length: 5000
-  on content_change: updateCharCount()
+  on change: updateCharCount()
 }
 ```
 
 ---
 
-### 16a.22 SpeedDial
+### 16a.22 SpeedDial and SpeedDialItem
+
+**SpeedDial:**
 
 | Directive | Meaning |
 |---|---|
-| `actions:` | Array of `{ icon, label, on tap }` |
 | `direction:` | `up` (default) / `down` / `left` / `right` |
 | `on open:` | Action when dial expands |
 | `on close:` | Action when dial collapses |
 
-**A11Y default role:** `menu`.
+**SpeedDialItem:**
+
+| Directive | Meaning |
+|---|---|
+| `icon:` | Icon name |
+| `text:` | Action label shown when dial is open |
+| `on tap:` | Action fired when item is tapped |
+
+**A11Y:** `SpeedDial` role `menu`; `SpeedDialItem` role `menuitem`.
 
 ```ssdl
-#compose_speed_dial: SpeedDial {
+#compose_dial: SpeedDial {
   pos: floating(bottom.right)
-  direction: up
-  actions: [
-    { icon: "camera", label: "Add photo", on tap: openCamera() },
-    { icon: "file",   label: "Attach file", on tap: openFilePicker() },
-    { icon: "link",   label: "Insert link", on tap: openLinkInput() }
-  ]
+  children: [#action_photo, #action_file, #action_link]
+}
+
+#action_photo: SpeedDialItem {
+  in: #compose_dial
+  icon: "camera"
+  text: "Add photo"
+  on tap: openCamera()
+}
+
+#action_file: SpeedDialItem {
+  in: #compose_dial
+  icon: "file"
+  text: "Attach file"
+  on tap: openFilePicker()
+}
+
+#action_link: SpeedDialItem {
+  in: #compose_dial
+  icon: "link"
+  text: "Insert link"
+  on tap: openLinkInput()
 }
 ```
 
 ---
 
-### 16a.23 ContextMenu
+### 16a.23 ContextMenu and ContextMenuItem
+
+**ContextMenu:**
 
 | Directive | Meaning |
 |---|---|
-| `items:` | Array of `{ label, icon?, destructive?, on tap }` |
 | `trigger:` | `long_press` (default) / `right_click` |
 | `anchor:` | `#component_id` the menu is attached to |
 
-**A11Y default role:** `menu`. Each item's role is `menuitem`; destructive items should include `"destructive action"` in their label. On open, focus moves to the first item. On close (dismiss or action), focus returns to the anchor. Screen readers should announce the number of available options when the menu opens: `"Context menu, {n} options"`.
+**ContextMenuItem:**
+
+| Directive | Meaning |
+|---|---|
+| `text:` | Item label |
+| `icon:` | Optional icon name |
+| `destructive:` | Boolean — styles item in destructive color |
+| `on tap:` | Action fired when item is tapped |
+
+**A11Y:** `ContextMenu` role `menu`. Each `ContextMenuItem` role `menuitem`; destructive items should include `"destructive action"` in their `a11y:` label. On open, focus moves to the first item; on close, focus returns to the anchor.
 
 ```ssdl
 #message_context: ContextMenu {
   anchor: #message_bubble
-  trigger: long_press
-  items: [
-    { label: "Reply",  icon: "reply",  on tap: replyTo($message) },
-    { label: "Copy",   icon: "copy",   on tap: copyMessage($message) },
-    { label: "Delete", icon: "trash",  destructive: true, on tap: deleteMessage($message) }
-  ]
+  children: [#ctx_reply, #ctx_copy, #ctx_delete]
+}
+
+#ctx_reply: ContextMenuItem {
+  in: #message_context
+  text: "Reply"
+  icon: "reply"
+  on tap: replyTo($message)
+}
+
+#ctx_copy: ContextMenuItem {
+  in: #message_context
+  text: "Copy"
+  icon: "copy"
+  on tap: copyMessage($message)
+}
+
+#ctx_delete: ContextMenuItem {
+  in: #message_context
+  text: "Delete"
+  icon: "trash"
+  destructive: true
+  on tap: deleteMessage($message)
+  a11y: "Delete, destructive action"
 }
 ```
 
@@ -1408,7 +1456,7 @@ No component-specific directives. Pair with `behavior: drag_to_reorder` on the p
 |---|---|
 | `title:` | Optional header |
 | `message:` | Optional description |
-| `actions:` | Array of `{ label, style: default/destructive, on tap }` |
+| `actions:` | Array of `{ text, style: default/destructive, on tap }` |
 | `cancel_label:` | Cancel action label (default `"Cancel"`) |
 
 **A11Y default role:** `dialog`.
@@ -1428,15 +1476,16 @@ No component-specific directives. Pair with `behavior: drag_to_reorder` on the p
 
 ---
 
-### 16a.25 EmptyState and ErrorState
+### 16a.25 EmptyState
 
-Both share the same directive shape.
+Single component replaces `EmptyState` and `ErrorState`. The `type:` directive expresses semantic intent and drives default illustration selection in the design system — omit `illustration:` to use the type default.
 
 | Directive | Meaning |
 |---|---|
-| `illustration:` | Image path, icon name, or Lottie source |
+| `type:` | `empty` (default) / `error` / `offline` / `no_results` / `permission_denied` / `custom` — see §48.28 |
+| `illustration:` | Override image path, icon name, or Lottie source; omit to use type default |
 | `title:` | Primary heading — required (LINT-037) |
-| `body:` | Supporting description |
+| `description:` | Supporting description |
 | `cta:` | Inline CTA — `"Label" -> action()` or `"Label" -> Destination` — required (LINT-037) |
 
 **A11Y:** region role `text`; CTA role `button`.
@@ -1445,19 +1494,19 @@ Both share the same directive shape.
 #orders_empty: EmptyState {
   in: #content
   pos: parent.center
-  illustration: "images/empty_orders.png"
+  type: empty
   title: copy.orders.empty_title
-  body: copy.orders.empty_body
+  description: copy.orders.empty_body
   cta: copy.orders.empty_cta -> nav Shop
   visible_when: $orders.empty
 }
 
-#load_error: ErrorState {
+#load_error: EmptyState {
   in: #content
   pos: parent.center
-  illustration: "images/error_generic.png"
+  type: error
   title: copy.common.error_title
-  body: copy.common.error_body
+  description: copy.common.error_body
   cta: copy.common.retry -> retryLoad()
   visible_when: @error
 }
@@ -1480,7 +1529,6 @@ Both share the same directive shape.
   anchor: #info_icon
   placement: bottom
   size: w:lg h:hug
-  dismiss_on_outside_tap: true
   visible_when: $info_open
   children: [#info_text]
 }
@@ -1488,24 +1536,25 @@ Both share the same directive shape.
 
 ---
 
-### 16a.27 ConfirmDialog and DialogBox
+### 16a.27 Dialog
 
-Both share this directive shape. `ConfirmDialog` always has two buttons. `DialogBox` supports one or two.
+Replaces `ConfirmDialog` and `DialogBox`. Single type handles all focused dialog patterns: omit `cancel_label:` for a single-button informational dialog; add `cancel_label:` for a two-button choice; set `destructive: true` to style the confirm action in a destructive color.
 
 | Directive | Meaning |
 |---|---|
 | `title:` | Dialog heading |
 | `message:` | Body text |
-| `confirm_label:` | Confirm button label |
-| `cancel_label:` | Cancel button label |
-| `destructive:` | Boolean — styles confirm as destructive |
+| `confirm_label:` | Confirm/primary button label |
+| `cancel_label:` | Cancel button label — **omit for single-button dialogs** |
+| `destructive:` | Boolean — styles confirm as destructive (default `false`) |
 | `on confirm:` | Action on confirm |
 | `on cancel:` | Action on cancel |
 
 **A11Y default role:** `alertdialog`.
 
 ```ssdl
-#delete_confirm: ConfirmDialog {
+// Two-button destructive confirmation
+#delete_confirm: Dialog {
   title: copy.orders.delete_title
   message: copy.orders.delete_message
   confirm_label: copy.common.delete
@@ -1514,6 +1563,15 @@ Both share this directive shape. `ConfirmDialog` always has two buttons. `Dialog
   on confirm: deleteOrder($order)
   on cancel: set $confirm_open := false
   visible_when: $confirm_open
+}
+
+// Single-button informational dialog
+#info_dialog: Dialog {
+  title: copy.onboarding.tip_title
+  message: copy.onboarding.tip_body
+  confirm_label: copy.common.got_it
+  on confirm: set $tip_open := false
+  visible_when: $tip_open
 }
 ```
 
@@ -1624,6 +1682,7 @@ Use `visible_when:` bound to a network state field.
 |---|---|
 | `on refresh:` | Action when pull gesture completes — required (LINT-039) |
 | `refreshing:` | Boolean field or state bound to in-progress refresh — required (LINT-039) |
+| `custom_indicator:` | Optional `#component_id` to override the platform default pull animation |
 
 Wrap around a `Scroll` or `List`.
 
@@ -1640,19 +1699,20 @@ Wrap around a `Scroll` or `List`.
 
 ---
 
-### 16a.33 PullRefreshIndicator
+### 16a.33 PullRefreshIndicator (removed — use custom_indicator: on PullToRefresh)
 
-Companion to `PullToRefresh`. Declare explicitly only when overriding the platform default.
-
-| Directive | Meaning |
-|---|---|
-| `progress:` | Bind to a `$field` (0.0–1.0) representing pull distance |
+`PullRefreshIndicator` is not a distinct component type. To override the platform default pull indicator, use `custom_indicator:` on the `PullToRefresh` wrapper and point it to any component — typically a `Lottie` or `Progress { style: circular, indeterminate: true }`.
 
 ```ssdl
-#custom_pull_indicator: PullRefreshIndicator {
-  in: #orders_refresh
+#orders_refresh: PullToRefresh {
+  on refresh: refreshOrders()
+  refreshing: @refreshing
+  custom_indicator: #pull_lottie   // optional — omit for platform default
+}
+
+#pull_lottie: Lottie {
+  source: "animations/pull_refresh.json"
   progress: $pull_progress
-  size: md
 }
 ```
 
@@ -1758,7 +1818,6 @@ Companion to `PullToRefresh`. Declare explicitly only when overriding the platfo
   in: #screen
   side: left
   width: lg
-  gesture_enabled: true
   visible_when: $drawer_open
   on close: set $drawer_open := false
   children: [#item_home, #item_settings]
@@ -1801,13 +1860,16 @@ Companion to `PullToRefresh`. Declare explicitly only when overriding the platfo
 
 | Directive | Meaning |
 |---|---|
+| `fill:` | Boolean — when `true`, items fill the full viewport (full-bleed "pager" mode); when `false` (default), items show a partial peek of adjacent items |
 | `data:` | Bound collection |
 | `item:` | Item template component ID |
-| `peek:` | Spacing token — how much of adjacent item is visible |
+| `peek:` | Spacing token — how much of adjacent item is visible; ignored when `fill: true` |
 | `gap:` | Space between items |
-| `snap:` | Boolean — snap to item boundaries (default `true`) |
+| `snap:` | Boolean — snap to item boundaries |
+| `orientation:` | `horizontal` (default) / `vertical` — see §48.26 |
 | `indicator:` | Boolean — show page dots |
-| `on slide_change:` | Action with current index |
+| `current:` | Bind to current page index field |
+| `on slide_change:` | Action fired with current index |
 | `pagination:` | `none` / `endless_scroll` |
 
 **A11Y default role:** scrollable region; each item should declare its own role.
@@ -1819,7 +1881,6 @@ Companion to `PullToRefresh`. Declare explicitly only when overriding the platfo
   item: #promo_card
   peek: sm
   gap: sm
-  snap: true
   indicator: true
   on slide_change: trackPromoImpression($index)   // define trackPromoImpression() in ACTIONS; emit an analytics event with slide index
   pagination: none
@@ -1828,22 +1889,23 @@ Companion to `PullToRefresh`. Declare explicitly only when overriding the platfo
 
 ---
 
-### 16a.39 Pager
+### 16a.39 Pager (removed — use Carousel { fill: true })
 
-| Directive | Meaning |
-|---|---|
-| `pages:` | Array of component IDs or bound collection |
-| `orientation:` | `horizontal` (default) / `vertical` — see §48.26 |
-| `on page_change:` | Action with new page index — required (LINT-034) |
-| `current:` | Bound to current page index field |
+`Pager` is merged into `Carousel`. Use `fill: true` for full-bleed viewport pages, `data:` or `children:` for the pages, and `on slide_change:` for the page-change event.
 
 ```ssdl
-#onboarding_pager: Pager {
+// Before (removed)
+// #onboarding_pager: Pager { pages: [...], on page_change: ... }
+
+// After
+#onboarding_pager: Carousel {
   in: #screen
   size: w:screen h:fill
-  pages: [#page_welcome, #page_features, #page_permissions]
+  fill: true
+  data: $onboarding_pages
+  item: #onboarding_page
   current: $onboarding_step
-  on page_change: set $onboarding_step := $page
+  on slide_change: set $onboarding_step := $index
 }
 ```
 
@@ -1974,16 +2036,18 @@ Author supplies the trigger component — typically a `Btn` or `Link` with `on t
 
 ---
 
-### 16a.45 WrapStack
+### 16a.45 WrapStack (removed — use HStack { wrap: true })
 
-| Directive | Meaning |
-|---|---|
-| `gap:` | Horizontal gap between items |
-| `row_gap:` | Vertical gap between rows (defaults to `gap:`) |
+`WrapStack` is not a distinct component type. Use `HStack` with `wrap: true`. The `row_gap:` directive is added to `HStack` as a spacing companion to `gap:`.
 
 ```ssdl
-#filter_chips: WrapStack {
+// Before (removed)
+// #filter_chips: WrapStack { gap: xs, row_gap: xs, children: ... }
+
+// After
+#filter_chips: HStack {
   in: #filter_bar
+  wrap: true
   gap: xs
   row_gap: xs
   children: $active_filters map #filter_chip
@@ -2012,23 +2076,22 @@ Author supplies the trigger component — typically a `Btn` or `Link` with `on t
 
 ---
 
-### 16a.47 Masonry
+### 16a.47 Masonry (removed — use Grid { masonry: true })
 
-| Directive | Meaning |
-|---|---|
-| `data:` | Bound collection |
-| `item:` | Item template component ID |
-| `columns:` | Column count |
-| `gap:` | Gap between items |
-| `empty_state:` | Component shown when data is empty |
+`Masonry` is not a distinct component type. Use `Grid` with `masonry: true` for irregular item heights. All `Grid` directives apply; `masonry: true` disables uniform row height.
 
-**A11Y default role:** `region` or `list` — each `item` template should declare its own role. Unlike `Grid`, `Masonry` has variable item heights so VoiceOver/TalkBack may read items in DOM order rather than visual order; this is expected and acceptable. Provide a meaningful `a11y:` label on the `Masonry` container: `"Photo grid, {count} photos"`.
+**A11Y note:** items are read in DOM/source order by VoiceOver/TalkBack regardless of visual column position — this is expected.
 
 ```ssdl
-#photo_masonry: Masonry {
+// Before (removed)
+// #photo_masonry: Masonry { data: $photos, columns: 2, ... }
+
+// After
+#photo_masonry: Grid {
   in: #content
   data: $photos
   item: #photo_card
+  masonry: true
   columns: 2
   gap: xs
   empty_state: #photos_empty
@@ -2123,9 +2186,12 @@ TagInputDirective     := ("max_tags:" Integer) | ("suggestions:" FieldId)
 LocationDirective     := ("bias_country:" CountryCode) | ("result_types:" LocationResultType)
 ColorPickerDirective  := ("mode:" ColorMode) | ("palette:" "[" HexColor+ "]")
 ScannerDirective      := ("formats:" "[" BarcodeFormat+ "]") | ("overlay_hint:" String)
-RichTextDirective     := ("toolbar:" "[" RichTextTool+ "]")
-CarouselDirective     := ("peek:" SpacingToken) | ("snap:" Boolean) | ("indicator:" Boolean) | ("pagination:" PaginationStrategy)
-PagerDirective        := ("pages:" "[" ComponentId+ "]") | ("orientation:" Orientation) | ("current:" FieldId)
+RichTextDirective     := ("toolbar:" "[" RichTextTool+ "]") | ("max_length:" Integer)
+                       // on change: is handled by the standard EventDirective
+CarouselDirective     := ("fill:" Boolean) | ("peek:" SpacingToken) | ("snap:" Boolean)
+                       | ("indicator:" Boolean) | ("pagination:" PaginationStrategy)
+                       | ("orientation:" Orientation) | ("current:" FieldId)
+                       // fill:true = full-bleed pager mode; fill:false (default) = peek carousel mode
 SectionListDirective  := ("sections:" FieldId) | ("section_header:" ComponentId) | ("sticky_headers:" Boolean) | ("empty_state:" ComponentId)
 TableDirective        := ("columns:" "[" ColumnDef+ "]") | ("sortable:" Boolean) | ("frozen_columns:" Integer) | ("on row_tap:" Effect)
 AccordionDirective    := ("items:" FieldId) | ("allow_multiple:" Boolean)
@@ -2134,24 +2200,33 @@ DrawerDirective       := ("side:" DrawerSide) | ("gesture_enabled:" Boolean) | (
 NavBarDirective       := ("title:" String) | ("left:" ComponentId) | ("right:" "[" ComponentId+ "]")
                        | ("large_title:" Boolean) | ("translucent:" Boolean)
 TabBarDirective       := ("items:" "[" ComponentId+ "]")
-SpeedDialDirective    := ("actions:" "[" SpeedDialAction+ "]") | ("direction:" Direction)
-ContextMenuDirective  := ("items:" "[" ContextMenuItem+ "]") | ("trigger:" ContextTrigger)
+SpeedDialDirective    := ("direction:" Direction)
+                       // children are SpeedDialItem components; no inline actions array
+SpeedDialItemDir      := ("icon:" String) | ("text:" String)
+ContextMenuDirective  := ("trigger:" ContextTrigger) | ("anchor:" ComponentId)
+                       // children are ContextMenuItem components; no inline items array
+ContextMenuItemDir    := ("text:" String) | ("icon:" String) | ("destructive:" Boolean)
 ActionSheetDirective  := ("title:" String) | ("message:" String) | ("actions:" "[" SheetAction+ "]") | ("cancel_label:" String)
 DialogDirective       := ("title:" String) | ("message:" String) | ("confirm_label:" String)
                        | ("cancel_label:" String) | ("destructive:" Boolean)
-EmptyStateDirective   := ("illustration:" String) | ("title:" String) | ("body:" String) | ("cta:" CTAExpr)
+                       // cancel_label omitted = single-button dialog
+EmptyStateDirective   := ("type:" EmptyStateType) | ("illustration:" String) | ("title:" String)
+                       | ("description:" String) | ("cta:" CTAExpr)  // see §48.28 for type values
 ProgressDirective     := ("style:" ProgressStyle) | ("value:" NumberOrField) | ("max:" Number) | ("indeterminate:" Boolean)
 StepIndicatorDirective:= ("steps:" Integer) | ("current:" NumberOrField) | ("style:" StepStyle)
 LoadingOverlayDir     := ("message:" String) | ("cancelable:" Boolean)
-PullToRefreshDir      := ("refreshing:" FieldIdOrState)
+PullToRefreshDir      := ("refreshing:" FieldIdOrState) | ("custom_indicator:" ComponentId)
 NetworkBannerDir      := ("offline_msg:" String) | ("reconnecting_msg:" String)
 StickyHeaderDir       := ("collapse_height:" SizeToken) | ("expanded_content:" ComponentId)
                        | ("collapsed_content:" ComponentId) | ("parallax:" Boolean)
 MasonryDirective      := ("columns:" Integer)
-WrapStackDirective    := "row_gap:" SpacingToken
+HStackDirective       := ("wrap:" Boolean) | ("row_gap:" SpacingToken)
+                       // wrap:true enables line-wrapping (replaces WrapStack)
+GridDirective         := ("masonry:" Boolean)
+                       // masonry:true enables variable item heights (replaces Masonry type)
 FormGroupDirective    := ("required:" Boolean)
 PriceTagDirective     := ("amount:" NumberOrField) | ("currency:" String) | ("original:" NumberOrField)
-StatDirective         := ("trend:" TrendDir) | ("trend_value:" StringOrField)
+StatDirective         := ("subtitle:" String) | ("trend:" TrendDir) | ("trend_value:" StringOrField)
 NumberBadgeDirective  := ("count:" NumberOrField) | ("max:" Integer)
 StatusIndicatorDir    := ("status:" StatusValue) | ("color:" String)
 QRCodeDirective       := ("value:" String) | ("error_correction:" ECLevel)
@@ -2159,7 +2234,7 @@ ThumbnailDirective    := ("src:" String) | ("fallback:" String) | ("aspect:" Asp
 PopoverDirective      := ("anchor:" ComponentId) | ("placement:" PopoverPlacement)
                        | ("dismiss_on_outside_tap:" Boolean)
 SearchBarDirective    := ("show_filter:" Boolean) | ("autofocus:" Boolean)
-TagDirective          := ("removable:" Boolean) | ("style:" TagStyle)
+TagDirective          := ("text:" String) | ("removable:" Boolean) | ("style:" TagStyle)
 RatingDirective       := ("value:" NumberOrField) | ("max:" Integer) | ("style:" RatingStyle)
 ```
 
@@ -4081,6 +4156,7 @@ META {
   status: ready
   last_updated: 2026-05-31
   changelog: {
+    v1.3.0: "Simplification pass: merge ConfirmDialog+DialogBox→Dialog; merge EmptyState+ErrorState→EmptyState{type:}; merge Carousel+Pager→Carousel{fill:true}; demote PullRefreshIndicator→PullToRefresh{custom_indicator:}, WrapStack→HStack{wrap:true}, DragHandle→convention, Masonry→Grid{masonry:true}; add SpeedDialItem+ContextMenuItem child components replacing inline arrays; fix Tag.text:, Stat.subtitle:, EmptyState.description:, RichTextEditor.on change:; remove default values from examples; add §48.28 EmptyState types."
     v1.2.0: "Add 53 new component types across §16 and §16a — content (Tag, Rating, NumberBadge, StatusIndicator, Thumbnail, PriceTag, Stat, QRCode, Lottie, MapView, DragHandle), input (OTPInput, PhoneInput, TagInput, QuantityInput, LocationInput, TimePicker, DateTimePicker, ColorPicker, RichTextEditor, Scanner, SegmentedControl, ToggleGroup), action (SpeedDial, ContextMenu), feedback (ActionSheet, EmptyState, ErrorState, Popover, ConfirmDialog, DialogBox, StepIndicator, LoadingOverlay, NetworkBanner, InlineLoader, PullRefreshIndicator), layout (NavBar, TabBar, TabItem, Drawer, DrawerItem, StickyHeader, Carousel, Pager, Masonry, SectionList, Table, SearchBar, Accordion, Collapsible, WrapStack, FormGroup, PullToRefresh). Progress gains style: linear/circular. Component directives in §16a. Vocabulary §48.11-48.23. LINT-033-041."
     v1.1.0: "Unified on event: syntax, screen.view lifecycle vocabulary, cross-field and async validation, animation easing and chaining, A11Y roles, analytics dedup/consent, expanded input directives, initial: state declaration, feature flag fallback:, traceability guidance"
     v1.0.0: "Add rate-limit, server-error, and session-expiry coverage"
@@ -5256,6 +5332,19 @@ establishment    // Named places — restaurants, shops, landmarks
 all              // All result types (default)
 ```
 
+### 48.28 EmptyState types
+
+Used by `EmptyState` (`type:` directive). Drives default illustration and heading style in the design system.
+
+```txt
+empty            // No data yet — "Nothing here yet" (default)
+error            // Load or operation failed — "Something went wrong"
+offline          // No network — "You're offline"
+no_results       // Search or filter returned nothing — "No results found"
+permission_denied // Required permission was denied — "Access needed"
+custom           // Custom — pair with an explicit illustration: and title:
+```
+
 ---
 
 ## 49. Ambiguity and conflict-resolution rules
@@ -5415,10 +5504,10 @@ LINT-026: Derived fields (==>) must not form circular dependencies; each derived
 LINT-027: STATES must declare initial: when STATE_TRANSITIONS is present; the declared initial state must be defined in STATES.
 LINT-028: ANALYTICS.privacy.consent must be present when ANALYTICS.privacy block is required (auth/payment/personal-data screens).
 LINT-033: OTPInput must declare length:.
-LINT-034: Carousel and Pager must declare on page_change: or explicitly annotate // on page_change: not tracked.
+LINT-034: Carousel must declare on slide_change: or explicitly annotate // on slide_change: not tracked.
 LINT-035: NavBar must declare title:.
 LINT-036: TabBar must declare items: and on tab_change:.
-LINT-037: EmptyState and ErrorState must declare title: and cta:.
+LINT-037: EmptyState must declare title: and cta:.
 LINT-038: Progress must declare value: or indeterminate: true; declaring neither is a spec error.
 LINT-039: PullToRefresh must declare on refresh: and refreshing: bound to a model field or state.
 LINT-040: Scanner must declare on scan: and have a corresponding PERMISSIONS.camera entry.
@@ -5782,3 +5871,19 @@ Key additions in v1.1.0:
 - `ACTORS.secondary` removed; `primary` / `systems` fields documented with definition table
 - Error category descriptions added; `timeout` category added
 - 7 new lint rules (LINT-026 through LINT-032)
+
+Key additions in v1.2.0:
+
+- 53 new component types across §16.1–16.5 — content, input, action, feedback, layout
+- §16a: per-component directive tables, SSDL examples, A11Y default roles
+- §17 grammar: 40+ component-specific directive productions
+- §48.11–48.27: vocabulary for map zoom, scanner formats, status values, popover placement, step styles, color modes, tag/rating styles, table columns, progress styles, aspect ratios, QR EC levels, trend directions, selection modes, orientation, location result types
+- LINT-033–046
+
+Key additions in v1.3.0:
+
+- **Merges:** `ConfirmDialog` + `DialogBox` → `Dialog` (single type, `cancel_label:` optional); `EmptyState` + `ErrorState` → `EmptyState { type: }` (§48.28 EmptyState types); `Carousel` + `Pager` → `Carousel { fill: true }` (unified event `on slide_change:`)
+- **Demotions:** `PullRefreshIndicator` → `PullToRefresh { custom_indicator: }`; `WrapStack` → `HStack { wrap: true, row_gap: }`; `DragHandle` → convention pattern; `Masonry` → `Grid { masonry: true }`
+- **New child component types:** `SpeedDialItem`, `ContextMenuItem` — replaces inline object array pattern
+- **Naming fixes:** `Tag.text:` (was `label:`); `Stat.subtitle:` (was `label:`); `EmptyState.description:` (was `body:`); action item `text:` (was `label:`); `RichTextEditor.on change:` (was `on content_change:`)
+- **Example quality:** examples no longer show directives at default values; default-values rule documented in §16a intro
