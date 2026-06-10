@@ -2,22 +2,29 @@
 
 **Version:** 1.4.0
 **Artifact type:** Markdown specification
-**Purpose:** Define a compact, expressive, text-first format for specifying a single mobile app screen, including UI/UX, layout hints, component nesting, business logic, state behavior, lifecycle, permissions, animations, navigation, data/API contracts, analytics, accessibility, errors, and acceptance criteria.
+**Purpose:** Define a compact, expressive, text-first format for specifying a single mobile app screen, including UI/UX,
+layout hints, component nesting, business logic, state behavior, lifecycle, permissions, animations, navigation,
+data/API contracts, analytics, accessibility, errors, and acceptance criteria.
 
 ---
 
 ## 0. Executive summary
 
-SSDL, short for **Single-Screen Specification Definition Language**, is a lightweight text format for describing mobile app screen requirements. It is designed to be readable by product, design, engineering, QA, analytics, and AI/code-generation workflows.
+SSDL, short for **Single-Screen Specification Definition Language**, is a lightweight text format for describing mobile
+app screen requirements. It is designed to be readable by product, design, engineering, QA, analytics, and
+AI/code-generation workflows.
 
-SSDL is not meant to replace design files or implementation code. It describes **screen intent**: what the screen contains, how it behaves, what data it depends on, what business rules apply, and how users move through it.
+SSDL is not meant to replace design files or implementation code. It describes **screen intent**: what the screen
+contains, how it behaves, what data it depends on, what business rules apply, and how users move through it.
 
 The format supports two modes:
 
 1. **Full mode** for engineering handoff and QA.
 2. **Compact mode** for fast product/design iteration.
 
-The format intentionally uses layout **hints**, not absolute pixel-perfect implementation rules. For example, it uses `center`, `top.right`, `below(#title, md)`, `w:fill`, `h:hug`, `smaller(#title)`, and `sticky(bottom.safe)` rather than exact coordinates.
+The format intentionally uses layout **hints**, not absolute pixel-perfect implementation rules. For example, it uses
+`center`, `top.right`, `below(#title, md)`, `w:fill`, `h:hug`, `smaller(#title)`, and `sticky(bottom.safe)` rather than
+exact coordinates.
 
 ---
 
@@ -25,15 +32,15 @@ The format intentionally uses layout **hints**, not absolute pixel-perfect imple
 
 SSDL should be:
 
-| Goal | Description |
-|---|---|
-| Human-readable | A PM, designer, engineer, or QA tester should understand the screen without needing a parser. |
-| Precise enough for delivery | The spec should reduce ambiguity around UI elements, states, business rules, and edge cases. |
-| Implementation-agnostic | The same spec should work for iOS, Android, React Native, Flutter, SwiftUI, Jetpack Compose, or web-mobile. |
-| AI-friendly | The structure should be consistent enough to support generation, summarization, linting, and conversion into tickets or test cases. |
-| Flexible | A simple screen should remain short; a complex screen should support detailed logic. |
-| Testable | Acceptance criteria and state transitions should be explicit enough for QA. |
-| Accessible by default | Accessibility expectations should be specified, not treated as an afterthought. |
+| Goal                        | Description                                                                                                                         |
+|-----------------------------|-------------------------------------------------------------------------------------------------------------------------------------|
+| Human-readable              | A PM, designer, engineer, or QA tester should understand the screen without needing a parser.                                       |
+| Precise enough for delivery | The spec should reduce ambiguity around UI elements, states, business rules, and edge cases.                                        |
+| Implementation-agnostic     | The same spec should work for iOS, Android, React Native, Flutter, SwiftUI, Jetpack Compose, or web-mobile.                         |
+| AI-friendly                 | The structure should be consistent enough to support generation, summarization, linting, and conversion into tickets or test cases. |
+| Flexible                    | A simple screen should remain short; a complex screen should support detailed logic.                                                |
+| Testable                    | Acceptance criteria and state transitions should be explicit enough for QA.                                                         |
+| Accessible by default       | Accessibility expectations should be specified, not treated as an afterthought.                                                     |
 
 ---
 
@@ -82,64 +89,64 @@ screen.onboarding.choose-plan.ssdl
 
 ## 3. SSDL shorthand symbols
 
-| Symbol / keyword | Meaning | Example |
-|---|---|---|
-| `SCREEN` | Declares the screen | `SCREEN Login v1` |
-| `extends` | Screen inherits from a base screen | `SCREEN GuestCheckout v1 extends Checkout v2` |
-| `META` | Ownership and lifecycle metadata | `status: ready` |
-| `ROUTE` | Route, params, auth, entry type | `path: /login` |
-| `PERMISSIONS` | OS permission declarations | `camera { ... }` |
-| `FEATURE_FLAGS` | Feature flag declarations | `new_ui { when enabled: ... }` |
-| `MODEL` | Screen-local data fields | `$email!: Email := ""` |
-| `$field` | Screen model field | `$password` |
-| `!` | Required field | `$email!` |
-| `?` | Optional field or param | `$avatar_url?` |
-| `#id` | UI component ID | `#login_btn` |
-| `@state` | Screen state | `@loading` |
-| `:=` | Assignment or default value | `$loading := false` |
-| `==>` | Derived/computed field | `$can_submit ==> $form_valid && !$loading` |
-| `=>` | Effect/result | `401 => show #error_banner` |
-| `->` | Navigation or transition | `login.success -> Home` |
-| `~>` | Async call / external operation | `submit ~> POST /auth/login` |
-| `on` | Event trigger | `on tap #submit_btn` |
-| `when` | Guard/condition | `when $can_submit` |
-| `do` | Execute action | `do submitLogin()` |
-| `emit` | Analytics/event emission | `emit login_submitted` |
-| `show` / `hide` | Visibility effect | `show #error_banner` |
-| `enable` / `disable` | Interactivity effect | `disable #submit_btn` |
-| `nav` | Navigate to destination | `nav Home` |
-| `animate` | Animation directive | `animate: fade_in(sm)` |
-| `transition` | Shared element transition | `transition: shared(#avatar)` |
-| `BR-xx` | Business rule ID | `BR-01` |
-| `VAL-xx` | Validation rule ID | `VAL-02` |
-| `ERR-xx` | Error case ID | `ERR-401` |
-| `AC-xx` | Acceptance criterion ID | `AC-05` |
-| `import` | Import named items from a fragment file | `import { copy.common } from "@shared/copy.ssdl"` |
-| `from` | Source path in an import declaration | `from "@shared/nav.ssdl"` |
-| `at` | Version pin on an import | `from "@shared/nav.ssdl" at v2` |
-| `as` | Rename an imported item | `import { LoginAPI } as Auth from ...` |
-| `include` | Inline-embed section content from a fragment | `include "@standards/a11y.ssdl"` |
-| `export` | Mark a fragment item as publicly importable | `export #app_nav` |
-| `FRAGMENT` | Fragment file header declaration | `FRAGMENT navigation v1` |
-| `FRAGMENT_META` | Changelog and metadata for a fragment file | `FRAGMENT_META { changelog: { ... } }` |
-| `@alias` | Project-root path alias (configured in ssdl.config.json) | `@shared/nav.ssdl` |
-
+| Symbol / keyword     | Meaning                                                  | Example                                           |
+|----------------------|----------------------------------------------------------|---------------------------------------------------|
+| `SCREEN`             | Declares the screen                                      | `SCREEN Login v1`                                 |
+| `extends`            | Screen inherits from a base screen                       | `SCREEN GuestCheckout v1 extends Checkout v2`     |
+| `META`               | Ownership and lifecycle metadata                         | `status: ready`                                   |
+| `ROUTE`              | Route, params, auth, entry type                          | `path: /login`                                    |
+| `PERMISSIONS`        | OS permission declarations                               | `camera { ... }`                                  |
+| `FEATURE_FLAGS`      | Feature flag declarations                                | `new_ui { when enabled: ... }`                    |
+| `MODEL`              | Screen-local data fields                                 | `$email!: Email := ""`                            |
+| `$field`             | Screen model field                                       | `$password`                                       |
+| `!`                  | Required field                                           | `$email!`                                         |
+| `?`                  | Optional field or param                                  | `$avatar_url?`                                    |
+| `#id`                | UI component ID                                          | `#login_btn`                                      |
+| `@state`             | Screen state                                             | `@loading`                                        |
+| `:=`                 | Assignment or default value                              | `$loading := false`                               |
+| `==>`                | Derived/computed field                                   | `$can_submit ==> $form_valid && !$loading`        |
+| `=>`                 | Effect/result                                            | `401 => show #error_banner`                       |
+| `->`                 | Navigation or transition                                 | `login.success -> Home`                           |
+| `~>`                 | Async call / external operation                          | `submit ~> POST /auth/login`                      |
+| `on`                 | Event trigger                                            | `on tap #submit_btn`                              |
+| `when`               | Guard/condition                                          | `when $can_submit`                                |
+| `do`                 | Execute action                                           | `do submitLogin()`                                |
+| `emit`               | Analytics/event emission                                 | `emit login_submitted`                            |
+| `show` / `hide`      | Visibility effect                                        | `show #error_banner`                              |
+| `enable` / `disable` | Interactivity effect                                     | `disable #submit_btn`                             |
+| `nav`                | Navigate to destination                                  | `nav Home`                                        |
+| `animate`            | Animation directive                                      | `animate: fade_in(sm)`                            |
+| `transition`         | Shared element transition                                | `transition: shared(#avatar)`                     |
+| `BR-xx`              | Business rule ID                                         | `BR-01`                                           |
+| `VAL-xx`             | Validation rule ID                                       | `VAL-02`                                          |
+| `ERR-xx`             | Error case ID                                            | `ERR-401`                                         |
+| `AC-xx`              | Acceptance criterion ID                                  | `AC-05`                                           |
+| `import`             | Import named items from a fragment file                  | `import { copy.common } from "@shared/copy.ssdl"` |
+| `from`               | Source path in an import declaration                     | `from "@shared/nav.ssdl"`                         |
+| `at`                 | Version pin on an import                                 | `from "@shared/nav.ssdl" at v2`                   |
+| `as`                 | Rename an imported item                                  | `import { LoginAPI } as Auth from ...`            |
+| `include`            | Inline-embed section content from a fragment             | `include "@standards/a11y.ssdl"`                  |
+| `export`             | Mark a fragment item as publicly importable              | `export #app_nav`                                 |
+| `FRAGMENT`           | Fragment file header declaration                         | `FRAGMENT navigation v1`                          |
+| `FRAGMENT_META`      | Changelog and metadata for a fragment file               | `FRAGMENT_META { changelog: { ... } }`            |
+| `@alias`             | Project-root path alias (configured in ssdl.config.json) | `@shared/nav.ssdl`                                |
 
 ## 3.1 DDL alias layer and compact shorthand mapping
 
-SSDL supports both full section names and compact aliases. The full names are preferred for production handoff; aliases are allowed for fast drafting.
+SSDL supports both full section names and compact aliases. The full names are preferred for production handoff; aliases
+are allowed for fast drafting.
 
 ### Section aliases
 
-| Compact alias | Full section |
-|---|---|
-| `VAL` | `VALIDATION` |
-| `BR` | `BUSINESS_RULES` |
+| Compact alias     | Full section                                                                                                                              |
+|-------------------|-------------------------------------------------------------------------------------------------------------------------------------------|
+| `VAL`             | `VALIDATION`                                                                                                                              |
+| `BR`              | `BUSINESS_RULES`                                                                                                                          |
 | `ACTION <name>()` | Single function inside `ACTIONS`; compact form omits `ACTIONS { }` block and `{ }` around the function body — indented lines are the body |
-| `ACTIONS` | `ACTIONS { ... }` — full form; use when declaring multiple functions |
-| `AC` | `ACCEPTANCE` |
-| `A11Y` | `A11Y` |
-| `NAV` | `NAVIGATION` |
+| `ACTIONS`         | `ACTIONS { ... }` — full form; use when declaring multiple functions                                                                      |
+| `AC`              | `ACCEPTANCE`                                                                                                                              |
+| `A11Y`            | `A11Y`                                                                                                                                    |
+| `NAV`             | `NAVIGATION`                                                                                                                              |
 
 Example:
 
@@ -158,17 +165,17 @@ VALIDATION {
 
 ### Property aliases
 
-| Compact alias | Full directive |
-|---|---|
-| `show:<condition>` | `visible_when: <condition>` |
-| `hide:<condition>` | `hidden_when: <condition>` |
-| `enabled:<condition>` | `enabled_when: <condition>` |
-| `loading:<condition>` | `loading_when: <condition>` |
+| Compact alias          | Full directive                                                                                        |
+|------------------------|-------------------------------------------------------------------------------------------------------|
+| `show:<condition>`     | `visible_when: <condition>`                                                                           |
+| `hide:<condition>`     | `hidden_when: <condition>`                                                                            |
+| `enabled:<condition>`  | `enabled_when: <condition>`                                                                           |
+| `loading:<condition>`  | `loading_when: <condition>`                                                                           |
 | `on <event>: <action>` | component event handler — `on tap: action()`, `on long_press: action()`, `on change: validate $field` |
-| `-> Destination` | `on tap: nav Destination` when used on an interactive component |
-| `auth:none` | `auth: not_required` |
-| `auth:req` | `auth: required` |
-| `Bool` | `Boolean` |
+| `-> Destination`       | `on tap: nav Destination` when used on an interactive component                                       |
+| `auth:none`            | `auth: not_required`                                                                                  |
+| `auth:req`             | `auth: required`                                                                                      |
+| `Bool`                 | `Boolean`                                                                                             |
 
 Example:
 
@@ -255,9 +262,12 @@ ACCEPTANCE { ... }
 OPEN_QUESTIONS { ... }
 ```
 
-Only `SCREEN`, `ROUTE`, `MODEL`, `UI`, `STATES`, `FLOW`, and `ACCEPTANCE` are mandatory for every production screen. Other sections may be omitted for very simple screens, but the recommended production default is to include all sections, even if some are short.
+Only `SCREEN`, `ROUTE`, `MODEL`, `UI`, `STATES`, `FLOW`, and `ACCEPTANCE` are mandatory for every production screen.
+Other sections may be omitted for very simple screens, but the recommended production default is to include all
+sections, even if some are short.
 
 **Section placement rationale:**
+
 - `import` declarations immediately after `SCREEN` — shared dependencies are visible before any sections reference them.
 - `FEATURE_FLAGS` immediately after `META` — flags affect the entire screen scope and should be visible early.
 - `PERMISSIONS` after `ROUTE` — OS access is a routing-level concern.
@@ -268,13 +278,16 @@ Only `SCREEN`, `ROUTE`, `MODEL`, `UI`, `STATES`, `FLOW`, and `ACCEPTANCE` are ma
 
 ## 4a. Import and Include
 
-SSDL supports importing named items from shared fragment files and inlining shared section content. This eliminates duplication of common components, copy, error handlers, API contracts, and accessibility standards across many screen specs.
+SSDL supports importing named items from shared fragment files and inlining shared section content. This eliminates
+duplication of common components, copy, error handlers, API contracts, and accessibility standards across many screen
+specs.
 
 ---
 
 ### 4a.1 Import declarations
 
-`import` declarations appear immediately after the `SCREEN` declaration and before any sections. They load named definitions from a fragment file into the importing screen's namespace.
+`import` declarations appear immediately after the `SCREEN` declaration and before any sections. They load named
+definitions from a fragment file into the importing screen's namespace.
 
 ```ssdl
 SCREEN OrderDetail v1
@@ -310,23 +323,27 @@ import copy.errors from "@shared/copy.ssdl" at v1
 import { LoginAPI } as Auth, { LogoutAPI } as Deauth from "@shared/apis/auth.ssdl" at v1
 ```
 
-**Braced and unbraced COPY imports are equivalent.** The braced form `import { copy.common, copy.errors } from "..."` and the unbraced form `import copy.common from "..."` both import COPY namespaces and produce the same result. The unbraced form is shorthand for a single namespace; use the braced form to import multiple namespaces from the same fragment, or to mix COPY namespaces with non-COPY items in one statement.
+**Braced and unbraced COPY imports are equivalent.** The braced form `import { copy.common, copy.errors } from "..."`
+and the unbraced form `import copy.common from "..."` both import COPY namespaces and produce the same result. The
+unbraced form is shorthand for a single namespace; use the braced form to import multiple namespaces from the same
+fragment, or to mix COPY namespaces with non-COPY items in one statement.
 
 ---
 
 ### 4a.2 What can be imported
 
-| Importable from fragment | Examples |
-|---|---|
+| Importable from fragment | Examples                                    |
+|--------------------------|---------------------------------------------|
 | UI component definitions | `#app_nav`, `#app_tab_bar`, `#product_card` |
-| COPY namespaces or keys | `copy.common`, `copy.common.error.network` |
-| API contracts | `LoginAPI`, `OrdersAPI` |
-| ERRORS entries | `ERR-NETWORK`, `ERR-TIMEOUT`, `ERR-500` |
-| ACTIONS functions | `handleNetworkError`, `retryWithBackoff` |
-| VALIDATION rules | `VAL-email`, `VAL-phone` |
-| MODEL field sets | `$auth_fields`, `$pagination_fields` |
+| COPY namespaces or keys  | `copy.common`, `copy.common.error.network`  |
+| API contracts            | `LoginAPI`, `OrdersAPI`                     |
+| ERRORS entries           | `ERR-NETWORK`, `ERR-TIMEOUT`, `ERR-500`     |
+| ACTIONS functions        | `handleNetworkError`, `retryWithBackoff`    |
+| VALIDATION rules         | `VAL-email`, `VAL-phone`                    |
+| MODEL field sets         | `$auth_fields`, `$pagination_fields`        |
 
-**Not importable** (too screen-specific): `SCREEN`, `META`, `STATES`, `STATE_TRANSITIONS`, `FLOW`, `LIFECYCLE`, `ACCEPTANCE`, `PURPOSE`, `SCOPE`.
+**Not importable** (too screen-specific): `SCREEN`, `META`, `STATES`, `STATE_TRANSITIONS`, `FLOW`, `LIFECYCLE`,
+`ACCEPTANCE`, `PURPOSE`, `SCOPE`.
 
 ---
 
@@ -335,12 +352,14 @@ import { LoginAPI } as Auth, { LogoutAPI } as Deauth from "@shared/apis/auth.ssd
 SSDL supports two path forms:
 
 **Relative paths** — always valid, no tooling required:
+
 ```ssdl
 import { #app_nav } from "../shared/navigation.ssdl"
 import { copy.common } from "./copy/common.ssdl"
 ```
 
 **`@alias` paths** — project-root shorthand configured in `ssdl.config.json`:
+
 ```ssdl
 import { #app_nav } from "@shared/navigation.ssdl"
 import { copy.common } from "@copy/common.ssdl"
@@ -352,10 +371,10 @@ import { copy.common } from "@copy/common.ssdl"
 {
   "version": "1",
   "aliases": {
-    "@shared":    "./specs/shared",
-    "@copy":      "./specs/shared/copy",
+    "@shared": "./specs/shared",
+    "@copy": "./specs/shared/copy",
     "@standards": "./specs/standards",
-    "@apis":      "./specs/shared/apis"
+    "@apis": "./specs/shared/apis"
   }
 }
 ```
@@ -373,9 +392,12 @@ import { copy.common } from "@shared/copy.ssdl" at v2
 ```
 
 **Rules:**
+
 - Version must match a version declared in the fragment's `FRAGMENT_META.changelog`.
-- When the fragment releases a new version, importing screens receive a LINT warning until they update their pin or explicitly re-confirm the current pin.
-- Omitting `at` is allowed but triggers a LINT warning in production-ready specs (status: ready) — unpinned imports are a maintenance risk.
+- When the fragment releases a new version, importing screens receive a LINT warning until they update their pin or
+  explicitly re-confirm the current pin.
+- Omitting `at` is allowed but triggers a LINT warning in production-ready specs (status: ready) — unpinned imports are
+  a maintenance risk.
 
 ---
 
@@ -397,17 +419,18 @@ Aliased names must not conflict with other local or imported names (LINT-049).
 
 ### 4a.6 Conflict resolution
 
-| Situation | Resolution |
-|---|---|
+| Situation                              | Resolution                                                                                                                                                         |
+|----------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Import vs local declaration of same ID | **Local wins.** The imported item is the fallback; the local definition overrides it. LINT-051 warns that the import is being shadowed — confirm it's intentional. |
-| Two imports declaring the same ID | **Later import wins.** LINT-049 warns on the conflict — use `as` to resolve cleanly. |
-| Import vs `include` of same key | **Local `include` wins if it appears after;** import wins if `include` appears before. See §4a.8 for ordering. |
+| Two imports declaring the same ID      | **Later import wins.** LINT-049 warns on the conflict — use `as` to resolve cleanly.                                                                               |
+| Import vs `include` of same key        | **Local `include` wins if it appears after;** import wins if `include` appears before. See §4a.8 for ordering.                                                     |
 
 ---
 
 ### 4a.7 Importing UI components — import ≠ usage
 
-Importing a component definition does **not** place it in the screen's layout tree. After importing, you must still reference the component explicitly in `children:` or via `in:`.
+Importing a component definition does **not** place it in the screen's layout tree. After importing, you must still
+reference the component explicitly in `children:` or via `in:`.
 
 ```ssdl
 import { #app_nav } from "@shared/navigation.ssdl" at v2
@@ -433,7 +456,8 @@ You may override imported component directives by re-declaring the component loc
 
 ### 4a.8 `include` — inline section content
 
-`include` embeds the full content of a named section from a fragment file directly into the importing screen's corresponding section. Use it for shared standards and defaults that should apply verbatim.
+`include` embeds the full content of a named section from a fragment file directly into the importing screen's
+corresponding section. Use it for shared standards and defaults that should apply verbatim.
 
 ```ssdl
 A11Y {
@@ -463,7 +487,8 @@ ERRORS {
 }
 ```
 
-**Ordering rule:** declarations that appear **after** `include` override included values. Declarations that appear **before** `include` are overridden by it. When in doubt, place `include` first and local overrides after.
+**Ordering rule:** declarations that appear **after** `include` override included values. Declarations that appear *
+*before** `include` are overridden by it. When in doubt, place `include` first and local overrides after.
 
 ```ssdl
 A11Y {
@@ -479,7 +504,8 @@ LINT-052 warns when a pre-include declaration is silently overridden.
 
 ### 4a.9 Transitive dependencies
 
-When a fragment imports from another fragment, those transitive imports are **resolved automatically** (so no missing-dependency errors), but they are **not visible** in the importing screen unless explicitly re-imported.
+When a fragment imports from another fragment, those transitive imports are **resolved automatically** (so no
+missing-dependency errors), but they are **not visible** in the importing screen unless explicitly re-imported.
 
 ```
 Screen A
@@ -519,7 +545,8 @@ The `use` keyword inside `MODEL` expands an imported field set in-place.
 
 ## 4b. Fragment file format
 
-Fragment files contain shared, reusable SSDL definitions. They are not screen specs — they have no `SCREEN` declaration, no `META`, no `ACCEPTANCE`. They are identified by a `FRAGMENT` header.
+Fragment files contain shared, reusable SSDL definitions. They are not screen specs — they have no `SCREEN` declaration,
+no `META`, no `ACCEPTANCE`. They are identified by a `FRAGMENT` header.
 
 **File naming convention:**
 
@@ -562,23 +589,24 @@ The `FRAGMENT` version is what importing screens reference with `at v<n>`.
 
 ### 4b.2 Allowed sections in a fragment
 
-| Allowed | Not allowed |
-|---|---|
-| `UI` (component definitions) | `SCREEN` |
-| `COPY` | `META` |
-| `API` | `STATES` / `STATE_TRANSITIONS` |
-| `ERRORS` | `FLOW` |
-| `ACTIONS` | `LIFECYCLE` |
-| `VALIDATION` | `ACCEPTANCE` |
-| `MODEL` (field set exports) | `PURPOSE` / `SCOPE` |
-| `A11Y` (standards blocks) | `ROUTE` / `NAVIGATION` |
-| `ANALYTICS` (privacy blocks) | `FEATURE_FLAGS` |
+| Allowed                      | Not allowed                    |
+|------------------------------|--------------------------------|
+| `UI` (component definitions) | `SCREEN`                       |
+| `COPY`                       | `META`                         |
+| `API`                        | `STATES` / `STATE_TRANSITIONS` |
+| `ERRORS`                     | `FLOW`                         |
+| `ACTIONS`                    | `LIFECYCLE`                    |
+| `VALIDATION`                 | `ACCEPTANCE`                   |
+| `MODEL` (field set exports)  | `PURPOSE` / `SCOPE`            |
+| `A11Y` (standards blocks)    | `ROUTE` / `NAVIGATION`         |
+| `ANALYTICS` (privacy blocks) | `FEATURE_FLAGS`                |
 
 ---
 
 ### 4b.3 Export declarations
 
-By default, everything in a fragment is importable. To restrict the public surface, add explicit `export` declarations — once any `export` appears, only exported items are importable.
+By default, everything in a fragment is importable. To restrict the public surface, add explicit `export` declarations —
+once any `export` appears, only exported items are importable.
 
 ```ssdl
 FRAGMENT navigation v2
@@ -636,7 +664,8 @@ import { #app_nav, copy.common, ERR-NETWORK } from "@shared/design_system.ssdl" 
 
 ### 4b.5 Fragments importing fragments
 
-Fragments may import from other fragments using the same syntax as screens. The same transitive dependency and circular import rules apply — the full import graph across all fragment and screen files must be acyclic (LINT-047).
+Fragments may import from other fragments using the same syntax as screens. The same transitive dependency and circular
+import rules apply — the full import graph across all fragment and screen files must be acyclic (LINT-047).
 
 ---
 
@@ -682,7 +711,8 @@ ERRORS {
 
 ## 5. Top-level grammar
 
-This is a practical grammar, not a formal compiler grammar. It defines how the notation should be written and interpreted.
+This is a practical grammar, not a formal compiler grammar. It defines how the notation should be written and
+interpreted.
 
 ```ssdl
 // --- Screen document ---
@@ -735,7 +765,8 @@ Use a short screen name and a version number.
 SCREEN Login v1
 ```
 
-For screen variants, prefer the `extends` mechanism over duplicated screens. Use a separate name only when screens diverge significantly.
+For screen variants, prefer the `extends` mechanism over duplicated screens. Use a separate name only when screens
+diverge significantly.
 
 ```ssdl
 SCREEN CheckoutPayment v2
@@ -768,15 +799,15 @@ META {
 
 Recommended values:
 
-| Field | Meaning | Example values |
-|---|---|---|
-| `feature` | Product area | `Authentication`, `Checkout`, `Profile` |
-| `owner` | Responsible team/person | `Growth/Auth Team` |
-| `platform` | Target surface | `ios`, `android`, `web`, `all` |
-| `priority` | Delivery importance | `P0`, `P1`, `P2` |
-| `status` | Spec lifecycle | `draft`, `review`, `ready`, `in_build`, `shipped`, `deprecated` |
-| `last_updated` | Last meaningful spec update | `YYYY-MM-DD` |
-| `changelog` | Per-version change summary | `{ v1.0.0: "..." }` |
+| Field          | Meaning                     | Example values                                                  |
+|----------------|-----------------------------|-----------------------------------------------------------------|
+| `feature`      | Product area                | `Authentication`, `Checkout`, `Profile`                         |
+| `owner`        | Responsible team/person     | `Growth/Auth Team`                                              |
+| `platform`     | Target surface              | `ios`, `android`, `web`, `all`                                  |
+| `priority`     | Delivery importance         | `P0`, `P1`, `P2`                                                |
+| `status`       | Spec lifecycle              | `draft`, `review`, `ready`, `in_build`, `shipped`, `deprecated` |
+| `last_updated` | Last meaningful spec update | `YYYY-MM-DD`                                                    |
+| `changelog`    | Per-version change summary  | `{ v1.0.0: "..." }`                                             |
 
 ---
 
@@ -822,16 +853,16 @@ ROUTE {
 
 Recommended route fields:
 
-| Field | Meaning | Example values |
-|---|---|---|
-| `path` | Canonical route path | `/login`, `/checkout/payment` |
-| `type` | Presentation mode | `screen`, `modal`, `bottom_sheet`, `dialog`, `tab` |
-| `auth` | Auth requirement | `required`, `not_required`, `optional` |
-| `auth_roles` | Role-based gate (optional) | `admin`, `premium`, `verified` |
-| `requires_plan` | Subscription gate (optional) | `premium`, `pro` |
-| `params` | Route params | `order_id!: ID` |
-| `deep_links` | External links | `myapp://login` |
-| `restore_behavior` | Behavior after app restore | `restore`, `reload`, `redirect` |
+| Field              | Meaning                      | Example values                                     |
+|--------------------|------------------------------|----------------------------------------------------|
+| `path`             | Canonical route path         | `/login`, `/checkout/payment`                      |
+| `type`             | Presentation mode            | `screen`, `modal`, `bottom_sheet`, `dialog`, `tab` |
+| `auth`             | Auth requirement             | `required`, `not_required`, `optional`             |
+| `auth_roles`       | Role-based gate (optional)   | `admin`, `premium`, `verified`                     |
+| `requires_plan`    | Subscription gate (optional) | `premium`, `pro`                                   |
+| `params`           | Route params                 | `order_id!: ID`                                    |
+| `deep_links`       | External links               | `myapp://login`                                    |
+| `restore_behavior` | Behavior after app restore   | `restore`, `reload`, `redirect`                    |
 
 Example with required params:
 
@@ -860,12 +891,13 @@ ACTORS {
 }
 ```
 
-| Field | Meaning |
-|---|---|
-| `primary` | The main human role who drives this screen's interactions |
+| Field     | Meaning                                                                    |
+|-----------|----------------------------------------------------------------------------|
+| `primary` | The main human role who drives this screen's interactions                  |
 | `systems` | Non-human actors the screen communicates with (APIs, storage, OS services) |
 
-**`systems`** entries should each correspond to an entry in the `API` or `DATA` section. If a system actor has no `API` entry, add a `//` comment explaining why (e.g., global singleton, OS service).
+**`systems`** entries should each correspond to an entry in the `API` or `DATA` section. If a system actor has no `API`
+entry, add a `//` comment explaining why (e.g., global singleton, OS service).
 
 ---
 
@@ -922,18 +954,23 @@ $field_name?: Type
 $derived_field ==> expression
 ```
 
-| Notation | Meaning |
-|---|---|
-| `$email!` | Required field — in `MODEL`: must be non-empty/non-null before form submission; in `ROUTE.params`: caller must supply this value at navigation time |
-| `$error_msg?` | Optional field — may be null or absent; never blocks submission |
-| `:=` | Default value or assignment |
-| `==>` | Computed/derived value — re-evaluated whenever any referenced field changes |
+| Notation      | Meaning                                                                                                                                             |
+|---------------|-----------------------------------------------------------------------------------------------------------------------------------------------------|
+| `$email!`     | Required field — in `MODEL`: must be non-empty/non-null before form submission; in `ROUTE.params`: caller must supply this value at navigation time |
+| `$error_msg?` | Optional field — may be null or absent; never blocks submission                                                                                     |
+| `:=`          | Default value or assignment                                                                                                                         |
+| `==>`         | Computed/derived value — re-evaluated whenever any referenced field changes                                                                         |
 
 **Derived field rules:**
-- A derived field (`==>`) may reference other derived fields, but circular dependencies are forbidden. `$a ==> f($b)` and `$b ==> g($a)` is a spec error.
-- Evaluation order follows a topological sort of the dependency graph. Declare fields in any order; implementations must resolve the correct evaluation sequence.
-- A derived field must not use `:=` assignment — it is read-only. Use a regular field with `:=` if you need a writable computed default.
-- To expose a screen state as a Boolean in the model, derive it from the state: `$is_loading ==> @loading`. Do not maintain a parallel Boolean field that mirrors state — they will drift.
+
+- A derived field (`==>`) may reference other derived fields, but circular dependencies are forbidden. `$a ==> f($b)`
+  and `$b ==> g($a)` is a spec error.
+- Evaluation order follows a topological sort of the dependency graph. Declare fields in any order; implementations must
+  resolve the correct evaluation sequence.
+- A derived field must not use `:=` assignment — it is read-only. Use a regular field with `:=` if you need a writable
+  computed default.
+- To expose a screen state as a Boolean in the model, derive it from the state: `$is_loading ==> @loading`. Do not
+  maintain a parallel Boolean field that mirrors state — they will drift.
 
 ### 12.2 Recommended types
 
@@ -1006,16 +1043,17 @@ none
 
 ### 13.1 Cache strategies for remote reads
 
-| Strategy | Meaning |
-|---|---|
-| `none` | Always fetch fresh; never read from cache |
-| `network_only` | Fetch from network; error if offline |
-| `cache_first` | Return cached value immediately; refresh in background but do NOT update UI when fresh data arrives (fire-and-forget; avoids re-render) |
-| `stale_while_revalidate` | Return cached value; simultaneously fetch fresh; update UI when fresh data arrives (causes re-render) |
-| `cache_only` | Read from cache only; useful for offline-first screens |
-| `ttl:<seconds>` | Cache validity duration; combine with a strategy |
+| Strategy                 | Meaning                                                                                                                                 |
+|--------------------------|-----------------------------------------------------------------------------------------------------------------------------------------|
+| `none`                   | Always fetch fresh; never read from cache                                                                                               |
+| `network_only`           | Fetch from network; error if offline                                                                                                    |
+| `cache_first`            | Return cached value immediately; refresh in background but do NOT update UI when fresh data arrives (fire-and-forget; avoids re-render) |
+| `stale_while_revalidate` | Return cached value; simultaneously fetch fresh; update UI when fresh data arrives (causes re-render)                                   |
+| `cache_only`             | Read from cache only; useful for offline-first screens                                                                                  |
+| `ttl:<seconds>`          | Cache validity duration; combine with a strategy                                                                                        |
 
-Use `DATA` to avoid ambiguity about whether a value comes from route params, local storage, backend response, cached state, or user input.
+Use `DATA` to avoid ambiguity about whether a value comes from route params, local storage, backend response, cached
+state, or user input.
 
 ---
 
@@ -1034,7 +1072,8 @@ COPY {
 }
 ```
 
-Recommended rule: all user-facing strings in `UI`, `ERRORS`, `VALIDATION`, and `A11Y` should either reference `COPY` keys or intentionally inline short one-off text.
+Recommended rule: all user-facing strings in `UI`, `ERRORS`, `VALIDATION`, and `A11Y` should either reference `COPY`
+keys or intentionally inline short one-off text.
 
 ### 14.1 Parameterized copy
 
@@ -1069,7 +1108,8 @@ common.<element>               common.error.network
 common.<element>.<variant>     common.action.retry
 ```
 
-Maximum recommended nesting depth: 3 levels. Keys beyond 3 levels indicate the string likely belongs to a sub-component spec.
+Maximum recommended nesting depth: 3 levels. Keys beyond 3 levels indicate the string likely belongs to a sub-component
+spec.
 
 Preferred:
 
@@ -1089,7 +1129,8 @@ Allowed for quick drafts:
 
 ## 15. UI section overview
 
-The `UI` section defines the component tree, component labels, bindings, layout hints, visibility, enabled states, events, and accessibility hooks.
+The `UI` section defines the component tree, component labels, bindings, layout hints, visibility, enabled states,
+events, and accessibility hooks.
 
 A component declaration uses this structure:
 
@@ -1154,6 +1195,12 @@ A component declaration uses this structure:
 }
 ```
 
+**`errorFor($field)`** is a notional utility that returns the first active validation error message for the given model
+field, or an empty value when the field is valid or has not been validated yet. It resolves by matching the `$field`
+argument against the `fields:` lists declared in the `VALIDATION` section (§33), falling back to the field's `bind:`
+target when no `fields:` list is present. Implementations may use an equivalent lookup (e.g., a `Map<FieldId, String>`
+populated by the validation runner) rather than a literal `errorFor()` function.
+
 Concise example:
 
 ```ssdl
@@ -1175,145 +1222,149 @@ Concise example:
 
 ### 16.1 Content components
 
-| Type | Meaning |
-|---|---|
-| `Txt` | Static text |
-| `RichTxt` | Rich/formatted text |
-| `Img` | Image |
-| `Thumbnail` | Small image with lazy loading and placeholder fallback |
-| `Icon` | Icon |
-| `Avatar` | User/profile image |
-| `Badge` | Small text label/status marker |
-| `NumberBadge` | Count bubble — notification dot with a numeric value (99+) |
-| `Tag` | Inline removable label; pill/chip shape — filter tags, category labels, selected items |
-| `StatusIndicator` | Colored presence dot — online, offline, busy, away |
-| `Rating` | Read-only star/heart/thumb score display |
-| `Stat` | Single KPI block — large number + label + optional trend |
-| `PriceTag` | Formatted price with optional strikethrough original price |
-| `QRCode` | Display-only QR code generated from a value |
-| `Lottie` | JSON-driven animation — success bursts, empty state illustrations, loading delight |
-| `MapView` | Embedded interactive or static map |
-| `Divider` | Visual divider |
-| `Spacer` | Flexible empty space |
+| Type              | Meaning                                                                                |
+|-------------------|----------------------------------------------------------------------------------------|
+| `Txt`             | Static text                                                                            |
+| `RichTxt`         | Rich/formatted text                                                                    |
+| `Img`             | Image                                                                                  |
+| `Thumbnail`       | Small image with lazy loading and placeholder fallback                                 |
+| `Icon`            | Icon                                                                                   |
+| `Avatar`          | User/profile image                                                                     |
+| `Badge`           | Small text label/status marker                                                         |
+| `NumberBadge`     | Count bubble — notification dot with a numeric value (99+)                             |
+| `Tag`             | Inline removable label; pill/chip shape — filter tags, category labels, selected items |
+| `StatusIndicator` | Colored presence dot — online, offline, busy, away                                     |
+| `Rating`          | Read-only star/heart/thumb score display                                               |
+| `Stat`            | Single KPI block — large number + label + optional trend                               |
+| `PriceTag`        | Formatted price with optional strikethrough original price                             |
+| `QRCode`          | Display-only QR code generated from a value                                            |
+| `Lottie`          | JSON-driven animation — success bursts, empty state illustrations, loading delight     |
+| `MapView`         | Embedded interactive or static map                                                     |
+| `Divider`         | Visual divider                                                                         |
+| `Spacer`          | Flexible empty space                                                                   |
 
 ### 16.2 Input components
 
-| Type | Meaning |
-|---|---|
-| `Input` | Text input |
-| `Pwd` | Password input |
-| `TextArea` | Multiline input |
-| `Search` | Search input field (no cancel/filter chrome — use `SearchBar` for the full UI) |
-| `OTPInput` | Fixed-length segmented code entry — SMS verify, 2FA, PIN |
-| `PhoneInput` | Phone number field with integrated country code picker |
-| `TagInput` | Multi-value freeform entry with removable chips — email recipients, tags |
-| `QuantityInput` | Inline +/- styled quantity selector — e-commerce, cart; distinct from `Stepper` which is generic |
-| `LocationInput` | Address/place autocomplete field — Google Places style |
-| `RichTextEditor` | Formatted text authoring with toolbar — bold, italic, lists, links |
-| `Chk` | Checkbox |
-| `Radio` | Radio button |
-| `Switch` | Toggle |
+| Type               | Meaning                                                                                                                                                                                                                  |
+|--------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `Input`            | Text input                                                                                                                                                                                                               |
+| `Pwd`              | Password input                                                                                                                                                                                                           |
+| `TextArea`         | Multiline input                                                                                                                                                                                                          |
+| `Search`           | Search input field (no cancel/filter chrome — use `SearchBar` for the full UI)                                                                                                                                           |
+| `OTPInput`         | Fixed-length segmented code entry — SMS verify, 2FA, PIN                                                                                                                                                                 |
+| `PhoneInput`       | Phone number field with integrated country code picker                                                                                                                                                                   |
+| `TagInput`         | Multi-value freeform entry with removable chips — email recipients, tags                                                                                                                                                 |
+| `QuantityInput`    | Inline +/- styled quantity selector — e-commerce, cart; distinct from `Stepper` which is generic                                                                                                                         |
+| `LocationInput`    | Address/place autocomplete field — Google Places style                                                                                                                                                                   |
+| `RichTextEditor`   | Formatted text authoring with toolbar — bold, italic, lists, links                                                                                                                                                       |
+| `Chk`              | Checkbox                                                                                                                                                                                                                 |
+| `Radio`            | Radio button                                                                                                                                                                                                             |
+| `Switch`           | Toggle                                                                                                                                                                                                                   |
 | `SegmentedControl` | Mutually exclusive inline option switcher — sets a value, not triggers an action. Platform: `UISegmentedControl` (iOS) / `ChipGroup` or `TabLayout` (Android) / `@react-native-segmented-control/segmented-control` (RN) |
-| `ToggleGroup` | Group of toggle buttons where one or more can be active — filter bars, multi-select chip sets |
-| `Select` | Picker/dropdown |
-| `Slider` | Range/value slider |
-| `Stepper` | Increment/decrement control |
-| `DatePicker` | Date-only selector |
-| `TimePicker` | Time-only selector |
-| `DateTimePicker` | Combined date and time selector |
-| `ColorPicker` | Color selection — hex, RGB, HSL, or palette |
-| `Scanner` | Camera QR/barcode capture trigger |
-| `FilePicker` | File/image selector from device library |
+| `ToggleGroup`      | Group of toggle buttons where one or more can be active — filter bars, multi-select chip sets                                                                                                                            |
+| `Select`           | Picker/dropdown                                                                                                                                                                                                          |
+| `Slider`           | Range/value slider                                                                                                                                                                                                       |
+| `Stepper`          | Increment/decrement control                                                                                                                                                                                              |
+| `DatePicker`       | Date-only selector                                                                                                                                                                                                       |
+| `TimePicker`       | Time-only selector                                                                                                                                                                                                       |
+| `DateTimePicker`   | Combined date and time selector                                                                                                                                                                                          |
+| `ColorPicker`      | Color selection — hex, RGB, HSL, or palette                                                                                                                                                                              |
+| `Scanner`          | Camera QR/barcode capture trigger                                                                                                                                                                                        |
+| `FilePicker`       | File/image selector from device library                                                                                                                                                                                  |
 
 ### 16.3 Action components
 
-| Type | Meaning |
-|---|---|
-| `Btn` | Button |
-| `IconBtn` | Icon button |
-| `Link` | Tappable text/link |
-| `MenuBtn` | Button opening a menu |
-| `FAB` | Floating action button — single primary action |
-| `SpeedDial` | FAB that expands into a set of sub-action buttons — Material Design pattern; children are `SpeedDialItem` |
-| `SpeedDialItem` | Individual action in a `SpeedDial` — icon + text + tap handler |
-| `ContextMenu` | Long-press or right-click contextual action list anchored to a component; children are `ContextMenuItem` |
-| `ContextMenuItem` | Individual item in a `ContextMenu` — text + optional icon + optional destructive flag |
+| Type              | Meaning                                                                                                   |
+|-------------------|-----------------------------------------------------------------------------------------------------------|
+| `Btn`             | Button                                                                                                    |
+| `IconBtn`         | Icon button                                                                                               |
+| `Link`            | Tappable text/link                                                                                        |
+| `MenuBtn`         | Button opening a menu                                                                                     |
+| `FAB`             | Floating action button — single primary action                                                            |
+| `SpeedDial`       | FAB that expands into a set of sub-action buttons — Material Design pattern; children are `SpeedDialItem` |
+| `SpeedDialItem`   | Individual action in a `SpeedDial` — icon + text + tap handler                                            |
+| `ContextMenu`     | Long-press or right-click contextual action list anchored to a component; children are `ContextMenuItem`  |
+| `ContextMenuItem` | Individual item in a `ContextMenu` — text + optional icon + optional destructive flag                     |
 
 ### 16.4 Feedback components
 
-| Type | Meaning |
-|---|---|
-| `Banner` | Inline/global message |
-| `NetworkBanner` | Offline/reconnecting persistent notice — always visible while condition holds |
-| `Toast` | Temporary auto-dismissing message |
-| `Snackbar` | Temporary bottom message with optional action |
-| `Spinner` | Indeterminate loading indicator |
-| `InlineLoader` | Small spinner scoped to a list item, card, or button area |
-| `Skeleton` | Loading placeholder for a content region |
-| `Progress` | Progress indicator — use `style: linear` for a track bar or `style: circular` for a ring; use `indeterminate: true` when progress is unknown |
-| `StepIndicator` | Step/page progress — dots, numbers, or bars indicating position in a funnel or onboarding flow |
-| `EmptyState` | Structured state region — illustration + title + description + CTA. Use `type:` to express intent: `empty` (no data), `error` (load failed), `offline`, `no_results`, `permission_denied`, `custom`. |
-| `LoadingOverlay` | Full-screen blocking spinner with optional message and cancel |
-| `Modal` | General-purpose modal dialog |
-| `Dialog` | Focused dialog — title + message + confirm button + optional cancel; use `destructive: true` for destructive confirm actions. Replaces `ConfirmDialog` and `DialogBox`. |
-| `ActionSheet` | Option list presented as an overlay — iOS action sheet / Android bottom option menu |
-| `Sheet` | Bottom sheet content container |
-| `Popover` | Anchored floating panel — can contain interactive content; distinct from `Tooltip` which is read-only |
-| `Tooltip` | Read-only helper text anchored to a component |
+| Type             | Meaning                                                                                                                                                                                              |
+|------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `Banner`         | Inline/global message                                                                                                                                                                                |
+| `NetworkBanner`  | Offline/reconnecting persistent notice — always visible while condition holds                                                                                                                        |
+| `Toast`          | Temporary auto-dismissing message                                                                                                                                                                    |
+| `Snackbar`       | Temporary bottom message with optional action                                                                                                                                                        |
+| `Spinner`        | Indeterminate loading indicator                                                                                                                                                                      |
+| `InlineLoader`   | Small spinner scoped to a list item, card, or button area                                                                                                                                            |
+| `Skeleton`       | Loading placeholder for a content region                                                                                                                                                             |
+| `Progress`       | Progress indicator — use `style: linear` for a track bar or `style: circular` for a ring; use `indeterminate: true` when progress is unknown                                                         |
+| `StepIndicator`  | Step/page progress — dots, numbers, or bars indicating position in a funnel or onboarding flow                                                                                                       |
+| `EmptyState`     | Structured state region — illustration + title + description + CTA. Use `type:` to express intent: `empty` (no data), `error` (load failed), `offline`, `no_results`, `permission_denied`, `custom`. |
+| `LoadingOverlay` | Full-screen blocking spinner with optional message and cancel                                                                                                                                        |
+| `Modal`          | General-purpose modal dialog                                                                                                                                                                         |
+| `Dialog`         | Focused dialog — title + message + confirm button + optional cancel; use `destructive: true` for destructive confirm actions. Replaces `ConfirmDialog` and `DialogBox`.                              |
+| `ActionSheet`    | Option list presented as an overlay — iOS action sheet / Android bottom option menu                                                                                                                  |
+| `Sheet`          | Bottom sheet content container                                                                                                                                                                       |
+| `Popover`        | Anchored floating panel — can contain interactive content; distinct from `Tooltip` which is read-only                                                                                                |
+| `Tooltip`        | Read-only helper text anchored to a component                                                                                                                                                        |
 
 ### 16.5 Layout components
 
-| Type | Meaning |
-|---|---|
-| `Container` | Generic parent |
-| `SafeArea` | Safe-area-aware wrapper |
-| `Scroll` | Scrollable container |
-| `PullToRefresh` | Refresh trigger wrapper around a `Scroll` — declares pull gesture and refresh handler |
-| `VStack` | Vertical stack |
-| `HStack` | Horizontal stack; use `wrap: true` for wrapping chip/tag rows (replaces `WrapStack`) |
-| `ZStack` | Layered stack |
-| `Grid` | Regular-column grid layout; use `masonry: true` for irregular (Pinterest-style) item heights |
-| `Card` | Grouped content container |
-| `Section` | Semantic content group |
-| `FormGroup` | Logical grouping of related form fields with a shared section label, helper text, and error state |
-| `Header` | Top region |
-| `NavBar` | Top navigation bar — title, leading back/menu action, trailing actions |
-| `StickyHeader` | Collapsing/parallax header that pins at the top on scroll; transitions to a compact `NavBar` |
-| `Footer` | Bottom region |
-| `TabBar` | Bottom tab navigation container — holds `TabItem` components |
-| `TabItem` | Individual tab within `TabBar` or `Tabs` — label, icon, badge count, selected state |
-| `Drawer` | Side navigation panel — slides in from left or right edge |
-| `DrawerItem` | Individual item within a `Drawer` |
-| `Overlay` | Overlay layer |
-| `List` | Flat list container |
-| `ListItem` | List row/item |
-| `SectionList` | Grouped list with sticky section headers — contacts A–Z, grouped settings |
-| `Table` | Columnar data grid — sortable, frozen columns, optional row selection |
-| `Tabs` | Inline tab set within a screen (content switching, not navigation) |
-| `Accordion` | Expandable/collapsible section with a tappable header |
-| `Collapsible` | Generic show/hide wrapper — no built-in header affordance; use when you supply your own trigger |
-| `Carousel` | Pageable item strip — use `fill: true` for full-bleed pages (replaces `Pager`); default shows partial peek of adjacent items |
-| `SearchBar` | Full search UI with input, cancel button, and optional filter affordance; wraps `Search` input |
+| Type            | Meaning                                                                                                                      |
+|-----------------|------------------------------------------------------------------------------------------------------------------------------|
+| `Container`     | Generic parent                                                                                                               |
+| `SafeArea`      | Safe-area-aware wrapper                                                                                                      |
+| `Scroll`        | Scrollable container                                                                                                         |
+| `PullToRefresh` | Refresh trigger wrapper around a `Scroll` — declares pull gesture and refresh handler                                        |
+| `VStack`        | Vertical stack                                                                                                               |
+| `HStack`        | Horizontal stack; use `wrap: true` for wrapping chip/tag rows (replaces `WrapStack`)                                         |
+| `ZStack`        | Layered stack                                                                                                                |
+| `Grid`          | Regular-column grid layout; use `masonry: true` for irregular (Pinterest-style) item heights                                 |
+| `Card`          | Grouped content container                                                                                                    |
+| `Section`       | Semantic content group                                                                                                       |
+| `FormGroup`     | Logical grouping of related form fields with a shared section label, helper text, and error state                            |
+| `Header`        | Top region                                                                                                                   |
+| `NavBar`        | Top navigation bar — title, leading back/menu action, trailing actions                                                       |
+| `StickyHeader`  | Collapsing/parallax header that pins at the top on scroll; transitions to a compact `NavBar`                                 |
+| `Footer`        | Bottom region                                                                                                                |
+| `TabBar`        | Bottom tab navigation container — holds `TabItem` components                                                                 |
+| `TabItem`       | Individual tab within `TabBar` or `Tabs` — label, icon, badge count, selected state                                          |
+| `Drawer`        | Side navigation panel — slides in from left or right edge                                                                    |
+| `DrawerItem`    | Individual item within a `Drawer`                                                                                            |
+| `Overlay`       | Overlay layer                                                                                                                |
+| `List`          | Flat list container                                                                                                          |
+| `ListItem`      | List row/item                                                                                                                |
+| `SectionList`   | Grouped list with sticky section headers — contacts A–Z, grouped settings                                                    |
+| `Table`         | Columnar data grid — sortable, frozen columns, optional row selection                                                        |
+| `Tabs`          | Inline tab set within a screen (content switching, not navigation)                                                           |
+| `Accordion`     | Expandable/collapsible section with a tappable header                                                                        |
+| `Collapsible`   | Generic show/hide wrapper — no built-in header affordance; use when you supply your own trigger                              |
+| `Carousel`      | Pageable item strip — use `fill: true` for full-bleed pages (replaces `Pager`); default shows partial peek of adjacent items |
+| `SearchBar`     | Full search UI with input, cancel button, and optional filter affordance; wraps `Search` input                               |
 
 ---
 
 ## 16a. Component-specific directives and examples
 
-This section documents directives, A11Y defaults, and SSDL examples for every non-trivial component added in v1.2.0. Standard directives (`pos`, `size`, `bind`, `visible_when`, `on tap`, `a11y`, etc.) always apply. Only component-specific additions are listed per entry.
+This section documents directives, A11Y defaults, and SSDL examples for every non-trivial component added in v1.2.0.
+Standard directives (`pos`, `size`, `bind`, `visible_when`, `on tap`, `a11y`, etc.) always apply. Only
+component-specific additions are listed per entry.
 
-**Example style rule:** Never include a directive in an example if it is set to its default value. Examples should show only the directives that change behavior from the default. This keeps examples short and prevents authors from copy-pasting noise into production specs.
+**Example style rule:** Never include a directive in an example if it is set to its default value. Examples should show
+only the directives that change behavior from the default. This keeps examples short and prevents authors from
+copy-pasting noise into production specs.
 
 ---
 
 ### 16a.1 Lottie
 
-| Directive | Meaning |
-|---|---|
-| `source:` | Path or asset key to the `.json` Lottie file |
-| `autoplay:` | Boolean — start playing when visible |
-| `loop:` | Boolean — repeat indefinitely |
-| `speed:` | Playback multiplier — default `1.0` |
-| `progress:` | Bind to a `$field` (0.0–1.0) to scrub manually |
+| Directive      | Meaning                                            |
+|----------------|----------------------------------------------------|
+| `source:`      | Path or asset key to the `.json` Lottie file       |
+| `autoplay:`    | Boolean — start playing when visible               |
+| `loop:`        | Boolean — repeat indefinitely                      |
+| `speed:`       | Playback multiplier — default `1.0`                |
+| `progress:`    | Bind to a `$field` (0.0–1.0) to scrub manually     |
 | `on complete:` | Action fired when a non-looping animation finishes |
 
 **A11Y default role:** `none` (decorative). Override with `image` if the animation is the primary content.
@@ -1336,14 +1387,14 @@ This section documents directives, A11Y defaults, and SSDL examples for every no
 
 ### 16a.2 MapView
 
-| Directive | Meaning |
-|---|---|
-| `center:` | Initial map center — `{ lat, lng }` or `$field` |
-| `zoom:` | Initial zoom — `street`, `neighborhood`, `city`, `region`, `country` (§48.11) |
-| `markers:` | Bound collection; each item rendered as a map pin |
-| `interactive:` | Boolean — allow pan/zoom/tap; `false` for static display |
-| `on region_change:` | Action fired when user pans or zooms |
-| `on marker_tap:` | Action fired when a marker is tapped |
+| Directive           | Meaning                                                                       |
+|---------------------|-------------------------------------------------------------------------------|
+| `center:`           | Initial map center — `{ lat, lng }` or `$field`                               |
+| `zoom:`             | Initial zoom — `street`, `neighborhood`, `city`, `region`, `country` (§48.11) |
+| `markers:`          | Bound collection; each item rendered as a map pin                             |
+| `interactive:`      | Boolean — allow pan/zoom/tap; `false` for static display                      |
+| `on region_change:` | Action fired when user pans or zooms                                          |
+| `on marker_tap:`    | Action fired when a marker is tapped                                          |
 
 **A11Y default role:** `image`. Describe the region in `a11y:`.
 **Permissions:** displaying user location requires `PERMISSIONS.location.when_in_use` (LINT-041).
@@ -1364,11 +1415,11 @@ This section documents directives, A11Y defaults, and SSDL examples for every no
 
 ### 16a.3 Rating
 
-| Directive | Meaning |
-|---|---|
-| `value:` | Score — Number or `$field` |
-| `max:` | Maximum (default `5`) |
-| `style:` | `star` (default) / `heart` / `thumb` |
+| Directive | Meaning                              |
+|-----------|--------------------------------------|
+| `value:`  | Score — Number or `$field`           |
+| `max:`    | Maximum (default `5`)                |
+| `style:`  | `star` (default) / `heart` / `thumb` |
 
 **A11Y default role:** `text` — announce as `"{value} out of {max} stars"`.
 
@@ -1387,12 +1438,12 @@ This section documents directives, A11Y defaults, and SSDL examples for every no
 
 ### 16a.4 Tag
 
-| Directive | Meaning |
-|---|---|
-| `text:` | Tag text — copy key or inline string |
-| `removable:` | Boolean — show remove affordance |
-| `style:` | `filled` / `outline` / `ghost` / `tonal` — see §48.18 |
-| `on remove:` | Action when user taps the remove affordance |
+| Directive    | Meaning                                               |
+|--------------|-------------------------------------------------------|
+| `text:`      | Tag text — copy key or inline string                  |
+| `removable:` | Boolean — show remove affordance                      |
+| `style:`     | `filled` / `outline` / `ghost` / `tonal` — see §48.18 |
+| `on remove:` | Action when user taps the remove affordance           |
 
 **A11Y default role:** `button` when `removable: true`; `text` otherwise.
 
@@ -1411,10 +1462,10 @@ This section documents directives, A11Y defaults, and SSDL examples for every no
 
 ### 16a.5 NumberBadge
 
-| Directive | Meaning |
-|---|---|
-| `count:` | Number or `$field` |
-| `max:` | Display cap — counts above this show as `{max}+` (default `99`) |
+| Directive | Meaning                                                         |
+|-----------|-----------------------------------------------------------------|
+| `count:`  | Number or `$field`                                              |
+| `max:`    | Display cap — counts above this show as `{max}+` (default `99`) |
 
 **A11Y default role:** `text` — announce the full count, not the capped display.
 
@@ -1432,11 +1483,11 @@ This section documents directives, A11Y defaults, and SSDL examples for every no
 
 ### 16a.6 StatusIndicator
 
-| Directive | Meaning |
-|---|---|
+| Directive | Meaning                                                              |
+|-----------|----------------------------------------------------------------------|
 | `status:` | `online` / `offline` / `busy` / `away` / `do_not_disturb` / `custom` |
-| `label:` | Optional visible label alongside the dot |
-| `color:` | Override dot color when `status: custom` |
+| `label:`  | Optional visible label alongside the dot                             |
+| `color:`  | Override dot color when `status: custom`                             |
 
 **A11Y default role:** `text` with label `"{status}"`.
 
@@ -1453,11 +1504,11 @@ This section documents directives, A11Y defaults, and SSDL examples for every no
 
 ### 16a.7 Stat
 
-| Directive | Meaning |
-|---|---|
-| `value:` | Primary number — Number, Money, or `$field` |
-| `subtitle:` | Descriptor below the value |
-| `trend:` | `up` / `down` / `neutral` — see §48.24 |
+| Directive      | Meaning                                     |
+|----------------|---------------------------------------------|
+| `value:`       | Primary number — Number, Money, or `$field` |
+| `subtitle:`    | Descriptor below the value                  |
+| `trend:`       | `up` / `down` / `neutral` — see §48.24      |
 | `trend_value:` | Trend magnitude text — `"+12%"` or `$field` |
 
 **A11Y default role:** `text`.
@@ -1477,10 +1528,10 @@ This section documents directives, A11Y defaults, and SSDL examples for every no
 
 ### 16a.8 PriceTag
 
-| Directive | Meaning |
-|---|---|
-| `amount:` | Current price — Money or `$field` |
-| `currency:` | ISO code or symbol (default: app locale) |
+| Directive   | Meaning                                           |
+|-------------|---------------------------------------------------|
+| `amount:`   | Current price — Money or `$field`                 |
+| `currency:` | ISO code or symbol (default: app locale)          |
 | `original:` | Strikethrough original price — shown when present |
 
 **A11Y default role:** `text` — announce as `"{amount}, was {original}"` when `original:` is set.
@@ -1499,11 +1550,11 @@ This section documents directives, A11Y defaults, and SSDL examples for every no
 
 ### 16a.9 Thumbnail
 
-| Directive | Meaning |
-|---|---|
-| `src:` | Image URL or `$field` |
-| `fallback:` | Image shown while loading or on error |
-| `aspect:` | `square` / `wide` / `portrait` / `tall` / `auto` (§48.22) |
+| Directive   | Meaning                                                   |
+|-------------|-----------------------------------------------------------|
+| `src:`      | Image URL or `$field`                                     |
+| `fallback:` | Image shown while loading or on error                     |
+| `aspect:`   | `square` / `wide` / `portrait` / `tall` / `auto` (§48.22) |
 
 **A11Y default role:** `image`.
 
@@ -1522,10 +1573,10 @@ This section documents directives, A11Y defaults, and SSDL examples for every no
 
 ### 16a.10 QRCode
 
-| Directive | Meaning |
-|---|---|
-| `value:` | String encoded in the QR |
-| `size:` | Standard size tokens |
+| Directive           | Meaning                                  |
+|---------------------|------------------------------------------|
+| `value:`            | String encoded in the QR                 |
+| `size:`             | Standard size tokens                     |
 | `error_correction:` | `L` / `M` (default) / `Q` / `H` (§48.23) |
 
 **A11Y default role:** `image` — always provide `a11y:` describing what the code represents.
@@ -1543,7 +1594,9 @@ This section documents directives, A11Y defaults, and SSDL examples for every no
 
 ### 16a.11 DragHandle (removed — use convention pattern)
 
-`DragHandle` is not a distinct component type. Use a `Divider` or `Icon` with the drag indicator icon, positioned at the top-center of a `Sheet`, with `a11y:` set to `"Drag to resize"` or `"Drag to reorder"`. Pair the parent container with `behavior: drag_to_reorder` or `behavior: swipe_to_dismiss`.
+`DragHandle` is not a distinct component type. Use a `Divider` or `Icon` with the drag indicator icon, positioned at the
+top-center of a `Sheet`, with `a11y:` set to `"Drag to resize"` or `"Drag to reorder"`. Pair the parent container with
+`behavior: drag_to_reorder` or `behavior: swipe_to_dismiss`.
 
 ```ssdl
 // Convention pattern — no DragHandle type needed
@@ -1560,12 +1613,12 @@ This section documents directives, A11Y defaults, and SSDL examples for every no
 
 ### 16a.12 OTPInput
 
-| Directive | Meaning |
-|---|---|
-| `length:` | Cell count — required (LINT-033) |
-| `mask:` | Boolean — obscure digits |
+| Directive                     | Meaning                                      |
+|-------------------------------|----------------------------------------------|
+| `length:`                     | Cell count — required (LINT-033)             |
+| `mask:`                       | Boolean — obscure digits                     |
 | `autocomplete: one_time_code` | Required for SMS autofill on iOS and Android |
-| `on complete:` | Action fired when all cells are filled |
+| `on complete:`                | Action fired when all cells are filled       |
 
 **A11Y default role:** `textfield` with label `"One-time code, {length} digits"`.
 
@@ -1586,11 +1639,11 @@ This section documents directives, A11Y defaults, and SSDL examples for every no
 
 ### 16a.13 PhoneInput
 
-| Directive | Meaning |
-|---|---|
-| `default_country:` | ISO 3166-1 alpha-2 code — pre-selected country |
-| `allowed_countries:` | Restrict picker to listed countries |
-| `bind:` | Binds to a `Phone` field; value includes country code |
+| Directive            | Meaning                                               |
+|----------------------|-------------------------------------------------------|
+| `default_country:`   | ISO 3166-1 alpha-2 code — pre-selected country        |
+| `allowed_countries:` | Restrict picker to listed countries                   |
+| `bind:`              | Binds to a `Phone` field; value includes country code |
 
 **A11Y default role:** `textfield`.
 
@@ -1610,13 +1663,13 @@ This section documents directives, A11Y defaults, and SSDL examples for every no
 
 ### 16a.14 TagInput
 
-| Directive | Meaning |
-|---|---|
-| `max_tags:` | Maximum number of tags |
-| `suggestions:` | Bound collection for autocomplete |
-| `bind:` | Binds to `Array(String)` or `Array(Object)` |
-| `on tag_add:` | Action when a tag is added |
-| `on tag_remove:` | Action when a tag is removed |
+| Directive        | Meaning                                     |
+|------------------|---------------------------------------------|
+| `max_tags:`      | Maximum number of tags                      |
+| `suggestions:`   | Bound collection for autocomplete           |
+| `bind:`          | Binds to `Array(String)` or `Array(Object)` |
+| `on tag_add:`    | Action when a tag is added                  |
+| `on tag_remove:` | Action when a tag is removed                |
 
 **A11Y default role:** `textfield`.
 
@@ -1637,14 +1690,16 @@ This section documents directives, A11Y defaults, and SSDL examples for every no
 
 ### 16a.15 QuantityInput
 
-| Directive | Meaning |
-|---|---|
-| `bind:` | Binds to an `Integer` field |
-| `min:` | Minimum value (default `0`) |
-| `max:` | Maximum value |
-| `step:` | Increment size (default `1`) |
+| Directive | Meaning                      |
+|-----------|------------------------------|
+| `bind:`   | Binds to an `Integer` field  |
+| `min:`    | Minimum value (default `0`)  |
+| `max:`    | Maximum value                |
+| `step:`   | Increment size (default `1`) |
 
-**A11Y default role:** `adjustable` — announce as `"Quantity, {value}"`. When the user adjusts the value, announce the new value. Minimum and maximum values should be announced when limits are reached: `"Minimum quantity reached"` / `"Maximum quantity reached"`.
+**A11Y default role:** `adjustable` — announce as `"Quantity, {value}"`. When the user adjusts the value, announce the
+new value. Minimum and maximum values should be announced when limits are reached: `"Minimum quantity reached"` /
+`"Maximum quantity reached"`.
 
 ```ssdl
 #qty_input: QuantityInput {
@@ -1660,14 +1715,15 @@ This section documents directives, A11Y defaults, and SSDL examples for every no
 
 ### 16a.16 LocationInput
 
-| Directive | Meaning |
-|---|---|
-| `bias_country:` | ISO country code — biases results |
+| Directive       | Meaning                                                              |
+|-----------------|----------------------------------------------------------------------|
+| `bias_country:` | ISO country code — biases results                                    |
 | `result_types:` | `address` / `city` / `region` / `establishment` / `all` — see §48.27 |
-| `bind:` | Binds to `Object({ address, lat, lng })` |
+| `bind:`         | Binds to `Object({ address, lat, lng })`                             |
 
 **A11Y default role:** `textfield`.
-**Permissions:** no location permission needed — results come from a search API, not the device sensor.
+**Permissions:** no location permission needed for the search-autocomplete path. If the implementation includes a "use
+current location" affordance that accesses the device GPS sensor, declare `PERMISSIONS.location.when_in_use` (LINT-041).
 
 ```ssdl
 #delivery_address: LocationInput {
@@ -1684,13 +1740,14 @@ This section documents directives, A11Y defaults, and SSDL examples for every no
 
 ### 16a.17 SegmentedControl
 
-| Directive | Meaning |
-|---|---|
-| `segments:` | Array of `{ label, value }` or bound collection |
-| `bind:` | Binds to a field — value matches the selected segment's `value` |
+| Directive   | Meaning                                                         |
+|-------------|-----------------------------------------------------------------|
+| `segments:` | Array of `{ label, value }` or bound collection                 |
+| `bind:`     | Binds to a field — value matches the selected segment's `value` |
 
 **A11Y default role:** `tablist` — each segment is a `tab`.
-**Platform:** `UISegmentedControl` (iOS) / `ChipGroup` or `TabLayout` (Android) / `@react-native-segmented-control/segmented-control` (RN).
+**Platform:** `UISegmentedControl` (iOS) / `ChipGroup` or `TabLayout` (Android) /
+`@react-native-segmented-control/segmented-control` (RN).
 
 ```ssdl
 #billing_cycle: SegmentedControl {
@@ -1705,13 +1762,15 @@ This section documents directives, A11Y defaults, and SSDL examples for every no
 
 ### 16a.18 ToggleGroup
 
-| Directive | Meaning |
-|---|---|
-| `options:` | Array of `{ label, icon?, value }` |
-| `selection:` | `single` / `multi` — see §48.25 |
-| `bind:` | Scalar field for `single`; array field for `multi` |
+| Directive    | Meaning                                            |
+|--------------|----------------------------------------------------|
+| `options:`   | Array of `{ label, icon?, value }`                 |
+| `selection:` | `single` / `multi` — see §48.25                    |
+| `bind:`      | Scalar field for `single`; array field for `multi` |
 
-**A11Y default role:** `radiogroup` for `single`; `group` for `multi`. Each toggle option should announce its label and selected state — `"{label}, selected"` / `"{label}, not selected"`. For `multi` selection, also announce the total number of selected options when focus moves away: `"{n} filters selected"`.
+**A11Y default role:** `radiogroup` for `single`; `group` for `multi`. Each toggle option should announce its label and
+selected state — `"{label}, selected"` / `"{label}, not selected"`. For `multi` selection, also announce the total
+number of selected options when focus moves away: `"{n} filters selected"`.
 
 ```ssdl
 #dietary_filters: ToggleGroup {
@@ -1727,13 +1786,15 @@ This section documents directives, A11Y defaults, and SSDL examples for every no
 
 ### 16a.19 ColorPicker
 
-| Directive | Meaning |
-|---|---|
-| `mode:` | `hex` / `rgb` / `hsl` / `hsb` / `palette` |
+| Directive  | Meaning                                          |
+|------------|--------------------------------------------------|
+| `mode:`    | `hex` / `rgb` / `hsl` / `hsb` / `palette`        |
 | `palette:` | Array of hex strings — used with `mode: palette` |
-| `bind:` | Binds to a `String` (hex) or `Object` field |
+| `bind:`    | Binds to a `String` (hex) or `Object` field      |
 
-**A11Y default role:** `adjustable`. Announce the currently selected color value when changed — `"Color selected: #FF5733"` or `"Red selected"` when using a named palette. For `mode: palette`, announce each swatch as `"{color name} swatch, {n} of {total}"`.
+**A11Y default role:** `adjustable`. Announce the currently selected color value when changed —
+`"Color selected: #FF5733"` or `"Red selected"` when using a named palette. For `mode: palette`, announce each swatch as
+`"{color name} swatch, {n} of {total}"`.
 
 ```ssdl
 #theme_color: ColorPicker {
@@ -1749,13 +1810,15 @@ This section documents directives, A11Y defaults, and SSDL examples for every no
 
 ### 16a.20 Scanner
 
-| Directive | Meaning |
-|---|---|
-| `formats:` | `qr` / `code128` / `ean13` / `pdf417` / `data_matrix` / `aztec` / `all` (§48.12) |
-| `overlay_hint:` | Copy shown in the camera overlay |
-| `on scan:` | Action fired with decoded value — required (LINT-040) |
+| Directive       | Meaning                                                                          |
+|-----------------|----------------------------------------------------------------------------------|
+| `formats:`      | `qr` / `code128` / `ean13` / `pdf417` / `data_matrix` / `aztec` / `all` (§48.12) |
+| `overlay_hint:` | Copy shown in the camera overlay                                                 |
+| `on scan:`      | Action fired with decoded value — required (LINT-040)                            |
 
-**A11Y default role:** `button`. When the camera is active, announce `"Camera active, scanning for {format}"`. Announce scan results immediately: `"QR code detected"`. If the camera permission is denied, announce the error state rather than silently disabling the button.
+**A11Y default role:** `button`. When the camera is active, announce `"Camera active, scanning for {format}"`. Announce
+scan results immediately: `"QR code detected"`. If the camera permission is denied, announce the error state rather than
+silently disabling the button.
 
 **Permissions:** requires `PERMISSIONS.camera` (LINT-040).
 
@@ -1774,13 +1837,13 @@ This section documents directives, A11Y defaults, and SSDL examples for every no
 
 ### 16a.21 RichTextEditor
 
-| Directive | Meaning |
-|---|---|
-| `toolbar:` | `bold` / `italic` / `underline` / `bullet_list` / `numbered_list` / `link` / `image` |
-| `max_length:` | Character limit |
-| `bind:` | Binds to a `Text` field |
-| `placeholder:` | Text shown when empty |
-| `on change:` | Action fired on edit — aligns with §27 event vocabulary |
+| Directive      | Meaning                                                                              |
+|----------------|--------------------------------------------------------------------------------------|
+| `toolbar:`     | `bold` / `italic` / `underline` / `bullet_list` / `numbered_list` / `link` / `image` |
+| `max_length:`  | Character limit                                                                      |
+| `bind:`        | Binds to a `Text` field                                                              |
+| `placeholder:` | Text shown when empty                                                                |
+| `on change:`   | Action fired on edit — aligns with §27 event vocabulary                              |
 
 **A11Y default role:** `textfield`.
 
@@ -1802,19 +1865,19 @@ This section documents directives, A11Y defaults, and SSDL examples for every no
 
 **SpeedDial:**
 
-| Directive | Meaning |
-|---|---|
+| Directive    | Meaning                                    |
+|--------------|--------------------------------------------|
 | `direction:` | `up` (default) / `down` / `left` / `right` |
-| `on open:` | Action when dial expands |
-| `on close:` | Action when dial collapses |
+| `on open:`   | Action when dial expands                   |
+| `on close:`  | Action when dial collapses                 |
 
 **SpeedDialItem:**
 
-| Directive | Meaning |
-|---|---|
-| `icon:` | Icon name |
-| `text:` | Action label shown when dial is open |
-| `on tap:` | Action fired when item is tapped |
+| Directive | Meaning                              |
+|-----------|--------------------------------------|
+| `icon:`   | Icon name                            |
+| `text:`   | Action label shown when dial is open |
+| `on tap:` | Action fired when item is tapped     |
 
 **A11Y:** `SpeedDial` role `menu`; `SpeedDialItem` role `menuitem`.
 
@@ -1852,21 +1915,23 @@ This section documents directives, A11Y defaults, and SSDL examples for every no
 
 **ContextMenu:**
 
-| Directive | Meaning |
-|---|---|
-| `trigger:` | `long_press` (default) / `right_click` |
-| `anchor:` | `#component_id` the menu is attached to |
+| Directive  | Meaning                                 |
+|------------|-----------------------------------------|
+| `trigger:` | `long_press` (default) / `right_click`  |
+| `anchor:`  | `#component_id` the menu is attached to |
 
 **ContextMenuItem:**
 
-| Directive | Meaning |
-|---|---|
-| `text:` | Item label |
-| `icon:` | Optional icon name |
+| Directive      | Meaning                                    |
+|----------------|--------------------------------------------|
+| `text:`        | Item label                                 |
+| `icon:`        | Optional icon name                         |
 | `destructive:` | Boolean — styles item in destructive color |
-| `on tap:` | Action fired when item is tapped |
+| `on tap:`      | Action fired when item is tapped           |
 
-**A11Y:** `ContextMenu` role `menu`. Each `ContextMenuItem` role `menuitem`; destructive items should include `"destructive action"` in their `a11y:` label. On open, focus moves to the first item; on close, focus returns to the anchor.
+**A11Y:** `ContextMenu` role `menu`. Each `ContextMenuItem` role `menuitem`; destructive items should include
+`"destructive action"` in their `a11y:` label. On open, focus moves to the first item; on close, focus returns to the
+anchor.
 
 ```ssdl
 #message_context: ContextMenu {
@@ -1902,12 +1967,12 @@ This section documents directives, A11Y defaults, and SSDL examples for every no
 
 ### 16a.24 ActionSheet
 
-| Directive | Meaning |
-|---|---|
-| `title:` | Optional header |
-| `message:` | Optional description |
-| `actions:` | Array of `{ text, style: default/destructive, on tap }` |
-| `cancel_label:` | Cancel action label (default `"Cancel"`) |
+| Directive       | Meaning                                                 |
+|-----------------|---------------------------------------------------------|
+| `title:`        | Optional header                                         |
+| `message:`      | Optional description                                    |
+| `actions:`      | Array of `{ text, style: default/destructive, on tap }` |
+| `cancel_label:` | Cancel action label (default `"Cancel"`)                |
 
 **A11Y default role:** `dialog`.
 
@@ -1928,15 +1993,16 @@ This section documents directives, A11Y defaults, and SSDL examples for every no
 
 ### 16a.25 EmptyState
 
-Single component replaces `EmptyState` and `ErrorState`. The `type:` directive expresses semantic intent and drives default illustration selection in the design system — omit `illustration:` to use the type default.
+Single component replaces `EmptyState` and `ErrorState`. The `type:` directive expresses semantic intent and drives
+default illustration selection in the design system — omit `illustration:` to use the type default.
 
-| Directive | Meaning |
-|---|---|
-| `type:` | `empty` (default) / `error` / `offline` / `no_results` / `permission_denied` / `custom` — see §48.28 |
-| `illustration:` | Override image path, icon name, or Lottie source; omit to use type default |
-| `title:` | Primary heading — required (LINT-037) |
-| `description:` | Supporting description |
-| `cta:` | Inline CTA — `"Label" -> action()` or `"Label" -> Destination` — required (LINT-037) |
+| Directive       | Meaning                                                                                              |
+|-----------------|------------------------------------------------------------------------------------------------------|
+| `type:`         | `empty` (default) / `error` / `offline` / `no_results` / `permission_denied` / `custom` — see §48.28 |
+| `illustration:` | Override image path, icon name, or Lottie source; omit to use type default                           |
+| `title:`        | Primary heading — required (LINT-037)                                                                |
+| `description:`  | Supporting description                                                                               |
+| `cta:`          | Inline CTA — `"Label" -> action()` or `"Label" -> Destination` — required (LINT-037)                 |
 
 **A11Y:** region role `text`; CTA role `button`.
 
@@ -1966,11 +2032,11 @@ Single component replaces `EmptyState` and `ErrorState`. The `type:` directive e
 
 ### 16a.26 Popover
 
-| Directive | Meaning |
-|---|---|
-| `anchor:` | `#component_id` the popover is attached to |
-| `placement:` | `top` / `bottom` / `left` / `right` / `auto` (§48.15) |
-| `dismiss_on_outside_tap:` | Boolean (default `true`) |
+| Directive                 | Meaning                                               |
+|---------------------------|-------------------------------------------------------|
+| `anchor:`                 | `#component_id` the popover is attached to            |
+| `placement:`              | `top` / `bottom` / `left` / `right` / `auto` (§48.15) |
+| `dismiss_on_outside_tap:` | Boolean (default `true`)                              |
 
 **A11Y default role:** `dialog`. Move focus inside on open; return focus to anchor on close.
 
@@ -1988,17 +2054,19 @@ Single component replaces `EmptyState` and `ErrorState`. The `type:` directive e
 
 ### 16a.27 Dialog
 
-Replaces `ConfirmDialog` and `DialogBox`. Single type handles all focused dialog patterns: omit `cancel_label:` for a single-button informational dialog; add `cancel_label:` for a two-button choice; set `destructive: true` to style the confirm action in a destructive color.
+Replaces `ConfirmDialog` and `DialogBox`. Single type handles all focused dialog patterns: omit `cancel_label:` for a
+single-button informational dialog; add `cancel_label:` for a two-button choice; set `destructive: true` to style the
+confirm action in a destructive color.
 
-| Directive | Meaning |
-|---|---|
-| `title:` | Dialog heading |
-| `message:` | Body text |
-| `confirm_label:` | Confirm/primary button label |
-| `cancel_label:` | Cancel button label — **omit for single-button dialogs** |
-| `destructive:` | Boolean — styles confirm as destructive (default `false`) |
-| `on confirm:` | Action on confirm |
-| `on cancel:` | Action on cancel |
+| Directive        | Meaning                                                   |
+|------------------|-----------------------------------------------------------|
+| `title:`         | Dialog heading                                            |
+| `message:`       | Body text                                                 |
+| `confirm_label:` | Confirm/primary button label                              |
+| `cancel_label:`  | Cancel button label — **omit for single-button dialogs**  |
+| `destructive:`   | Boolean — styles confirm as destructive (default `false`) |
+| `on confirm:`    | Action on confirm                                         |
+| `on cancel:`     | Action on cancel                                          |
 
 **A11Y default role:** `alertdialog`.
 
@@ -2029,11 +2097,11 @@ Replaces `ConfirmDialog` and `DialogBox`. Single type handles all focused dialog
 
 ### 16a.28 StepIndicator
 
-| Directive | Meaning |
-|---|---|
-| `steps:` | Total step count |
-| `current:` | Active step index (0-based) or `$field` |
-| `style:` | `dots` / `numbers` / `bars` / `progress_bar` (§48.16) |
+| Directive  | Meaning                                               |
+|------------|-------------------------------------------------------|
+| `steps:`   | Total step count                                      |
+| `current:` | Active step index (0-based) or `$field`               |
+| `style:`   | `dots` / `numbers` / `bars` / `progress_bar` (§48.16) |
 
 **A11Y default role:** `text` with label `"Step {current+1} of {steps}"`.
 
@@ -2053,12 +2121,12 @@ Replaces `ConfirmDialog` and `DialogBox`. Single type handles all focused dialog
 
 `Progress` uses `style:` to choose between linear and circular rendering.
 
-| Directive | Meaning |
-|---|---|
-| `style:` | `linear` — horizontal track bar; `circular` — ring/donut |
-| `value:` | Current progress — 0 to `max`; required unless `indeterminate: true` (LINT-038) |
-| `max:` | Maximum value (default `100`) |
-| `indeterminate:` | Boolean — animated indefinite progress; ignores `value:` |
+| Directive        | Meaning                                                                         |
+|------------------|---------------------------------------------------------------------------------|
+| `style:`         | `linear` — horizontal track bar; `circular` — ring/donut                        |
+| `value:`         | Current progress — 0 to `max`; required unless `indeterminate: true` (LINT-038) |
+| `max:`           | Maximum value (default `100`)                                                   |
+| `indeterminate:` | Boolean — animated indefinite progress; ignores `value:`                        |
 
 ```ssdl
 #upload_progress: Progress {
@@ -2083,11 +2151,11 @@ Replaces `ConfirmDialog` and `DialogBox`. Single type handles all focused dialog
 
 ### 16a.30 LoadingOverlay
 
-| Directive | Meaning |
-|---|---|
-| `message:` | Optional text below the spinner |
-| `cancelable:` | Boolean — show a cancel action |
-| `on cancel:` | Action when user cancels |
+| Directive     | Meaning                         |
+|---------------|---------------------------------|
+| `message:`    | Optional text below the spinner |
+| `cancelable:` | Boolean — show a cancel action  |
+| `on cancel:`  | Action when user cancels        |
 
 **A11Y default role:** `dialog`. Move focus into the overlay on show.
 
@@ -2106,10 +2174,10 @@ Replaces `ConfirmDialog` and `DialogBox`. Single type handles all focused dialog
 
 ### 16a.31 NetworkBanner
 
-| Directive | Meaning |
-|---|---|
-| `offline_msg:` | Copy when network is unavailable |
-| `reconnecting_msg:` | Copy while reconnecting |
+| Directive           | Meaning                          |
+|---------------------|----------------------------------|
+| `offline_msg:`      | Copy when network is unavailable |
+| `reconnecting_msg:` | Copy while reconnecting          |
 
 Use `visible_when:` bound to a network state field.
 
@@ -2128,11 +2196,11 @@ Use `visible_when:` bound to a network state field.
 
 ### 16a.32 PullToRefresh
 
-| Directive | Meaning |
-|---|---|
-| `on refresh:` | Action when pull gesture completes — required (LINT-039) |
-| `refreshing:` | Boolean field or state bound to in-progress refresh — required (LINT-039) |
-| `custom_indicator:` | Optional `#component_id` to override the platform default pull animation |
+| Directive           | Meaning                                                                   |
+|---------------------|---------------------------------------------------------------------------|
+| `on refresh:`       | Action when pull gesture completes — required (LINT-039)                  |
+| `refreshing:`       | Boolean field or state bound to in-progress refresh — required (LINT-039) |
+| `custom_indicator:` | Optional `#component_id` to override the platform default pull animation  |
 
 Wrap around a `Scroll` or `List`.
 
@@ -2151,7 +2219,9 @@ Wrap around a `Scroll` or `List`.
 
 ### 16a.33 PullRefreshIndicator (removed — use custom_indicator: on PullToRefresh)
 
-`PullRefreshIndicator` is not a distinct component type. To override the platform default pull indicator, use `custom_indicator:` on the `PullToRefresh` wrapper and point it to any component — typically a `Lottie` or `Progress { style: circular, indeterminate: true }`.
+`PullRefreshIndicator` is not a distinct component type. To override the platform default pull indicator, use
+`custom_indicator:` on the `PullToRefresh` wrapper and point it to any component — typically a `Lottie` or
+`Progress { style: circular, indeterminate: true }`.
 
 ```ssdl
 #orders_refresh: PullToRefresh {
@@ -2170,13 +2240,13 @@ Wrap around a `Scroll` or `List`.
 
 ### 16a.34 NavBar
 
-| Directive | Meaning |
-|---|---|
-| `title:` | Screen title — required (LINT-035) |
-| `left:` | Leading action — back button or menu icon |
-| `right:` | Trailing actions — array of component IDs or inline `IconBtn` |
-| `large_title:` | Boolean — iOS large title style; collapses on scroll |
-| `translucent:` | Boolean — frosted glass background |
+| Directive      | Meaning                                                       |
+|----------------|---------------------------------------------------------------|
+| `title:`       | Screen title — required (LINT-035)                            |
+| `left:`        | Leading action — back button or menu icon                     |
+| `right:`       | Trailing actions — array of component IDs or inline `IconBtn` |
+| `large_title:` | Boolean — iOS large title style; collapses on scroll          |
+| `translucent:` | Boolean — frosted glass background                            |
 
 **A11Y default role:** `navigation`.
 
@@ -2197,18 +2267,18 @@ Wrap around a `Scroll` or `List`.
 
 **TabBar:**
 
-| Directive | Meaning |
-|---|---|
-| `items:` | Array of `TabItem` component IDs — required (LINT-036) |
+| Directive        | Meaning                                                    |
+|------------------|------------------------------------------------------------|
+| `items:`         | Array of `TabItem` component IDs — required (LINT-036)     |
 | `on tab_change:` | Action with newly selected tab value — required (LINT-036) |
 
 **TabItem:**
 
-| Directive | Meaning |
-|---|---|
-| `label:` | Tab label |
-| `icon:` | Icon name or component |
-| `badge:` | Count or string badge |
+| Directive        | Meaning                      |
+|------------------|------------------------------|
+| `label:`         | Tab label                    |
+| `icon:`          | Icon name or component       |
+| `badge:`         | Count or string badge        |
 | `selected_when:` | Condition for active styling |
 
 **A11Y:** `TabBar` role is `tablist`; `TabItem` role is `tab`.
@@ -2243,23 +2313,23 @@ Wrap around a `Scroll` or `List`.
 
 **Drawer:**
 
-| Directive | Meaning |
-|---|---|
-| `side:` | `left` (default) / `right` |
-| `width:` | Width of the open drawer — size token |
-| `overlay:` | Boolean — dim content behind drawer (default `true`) |
-| `gesture_enabled:` | Boolean — allow swipe-to-open (default `true`) |
-| `on open:` / `on close:` | Actions fired on state change |
+| Directive                | Meaning                                              |
+|--------------------------|------------------------------------------------------|
+| `side:`                  | `left` (default) / `right`                           |
+| `width:`                 | Width of the open drawer — size token                |
+| `overlay:`               | Boolean — dim content behind drawer (default `true`) |
+| `gesture_enabled:`       | Boolean — allow swipe-to-open (default `true`)       |
+| `on open:` / `on close:` | Actions fired on state change                        |
 
 **DrawerItem:**
 
-| Directive | Meaning |
-|---|---|
-| `icon:` | Icon name or component |
-| `label:` | Item label |
-| `selected_when:` | Active/selected condition |
-| `badge:` | Badge count or string |
-| `on tap:` | Action fired when item is tapped — typically `nav Destination` |
+| Directive        | Meaning                                                        |
+|------------------|----------------------------------------------------------------|
+| `icon:`          | Icon name or component                                         |
+| `label:`         | Item label                                                     |
+| `selected_when:` | Active/selected condition                                      |
+| `badge:`         | Badge count or string                                          |
+| `on tap:`        | Action fired when item is tapped — typically `nav Destination` |
 
 **A11Y:** `Drawer` role `navigation`; `DrawerItem` role `menuitem`.
 
@@ -2286,12 +2356,12 @@ Wrap around a `Scroll` or `List`.
 
 ### 16a.37 StickyHeader
 
-| Directive | Meaning |
-|---|---|
-| `collapse_height:` | Height of the pinned collapsed state |
-| `expanded_content:` | Component visible only when expanded |
+| Directive            | Meaning                                                      |
+|----------------------|--------------------------------------------------------------|
+| `collapse_height:`   | Height of the pinned collapsed state                         |
+| `expanded_content:`  | Component visible only when expanded                         |
 | `collapsed_content:` | Component visible only when collapsed (typically a `NavBar`) |
-| `parallax:` | Boolean — scroll content behind header at reduced rate |
+| `parallax:`          | Boolean — scroll content behind header at reduced rate       |
 
 ```ssdl
 #profile_header: StickyHeader {
@@ -2308,19 +2378,19 @@ Wrap around a `Scroll` or `List`.
 
 ### 16a.38 Carousel
 
-| Directive | Meaning |
-|---|---|
-| `fill:` | Boolean — when `true`, items fill the full viewport (full-bleed "pager" mode); when `false` (default), items show a partial peek of adjacent items |
-| `data:` | Bound collection |
-| `item:` | Item template component ID |
-| `peek:` | Spacing token — how much of adjacent item is visible; ignored when `fill: true` |
-| `gap:` | Space between items |
-| `snap:` | Boolean — snap to item boundaries |
-| `orientation:` | `horizontal` (default) / `vertical` — see §48.26 |
-| `indicator:` | Boolean — show page dots |
-| `current:` | Bind to current page index field |
-| `on slide_change:` | Action fired with current index |
-| `pagination:` | `none` / `endless_scroll` |
+| Directive          | Meaning                                                                                                                                            |
+|--------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
+| `fill:`            | Boolean — when `true`, items fill the full viewport (full-bleed "pager" mode); when `false` (default), items show a partial peek of adjacent items |
+| `data:`            | Bound collection                                                                                                                                   |
+| `item:`            | Item template component ID                                                                                                                         |
+| `peek:`            | Spacing token — how much of adjacent item is visible; ignored when `fill: true`                                                                    |
+| `gap:`             | Space between items                                                                                                                                |
+| `snap:`            | Boolean — snap to item boundaries                                                                                                                  |
+| `orientation:`     | `horizontal` (default) / `vertical` — see §48.26                                                                                                   |
+| `indicator:`       | Boolean — show page dots                                                                                                                           |
+| `current:`         | Bind to current page index field                                                                                                                   |
+| `on slide_change:` | Action fired with current index                                                                                                                    |
+| `pagination:`      | `none` / `endless_scroll`                                                                                                                          |
 
 **A11Y default role:** scrollable region; each item should declare its own role.
 
@@ -2341,7 +2411,8 @@ Wrap around a `Scroll` or `List`.
 
 ### 16a.39 Pager (removed — use Carousel { fill: true })
 
-`Pager` is merged into `Carousel`. Use `fill: true` for full-bleed viewport pages, `data:` or `children:` for the pages, and `on slide_change:` for the page-change event.
+`Pager` is merged into `Carousel`. Use `fill: true` for full-bleed viewport pages, `data:` or `children:` for the pages,
+and `on slide_change:` for the page-change event.
 
 ```ssdl
 // Before (removed)
@@ -2363,13 +2434,13 @@ Wrap around a `Scroll` or `List`.
 
 ### 16a.40 SectionList
 
-| Directive | Meaning |
-|---|---|
-| `sections:` | Bound collection of `{ title, data }` |
-| `section_header:` | Template component ID for section headers |
-| `item:` | Item template component ID |
+| Directive         | Meaning                                                                 |
+|-------------------|-------------------------------------------------------------------------|
+| `sections:`       | Bound collection of `{ title, data }`                                   |
+| `section_header:` | Template component ID for section headers                               |
+| `item:`           | Item template component ID                                              |
 | `sticky_headers:` | Boolean — section headers pin while section is visible (default `true`) |
-| `empty_state:` | Component shown when sections is empty |
+| `empty_state:`    | Component shown when sections is empty                                  |
 
 ```ssdl
 #contacts_list: SectionList {
@@ -2386,16 +2457,16 @@ Wrap around a `Scroll` or `List`.
 
 ### 16a.41 Table
 
-| Directive | Meaning |
-|---|---|
-| `columns:` | Array of column defs — see §48.20 |
-| `data:` | Bound collection |
-| `sortable:` | Boolean — enable column sorting |
-| `on sort:` | Action fired with `{ column: String, direction: asc/desc }` when user taps a sortable column header |
-| `on row_tap:` | Action fired with the row's bound data item when user taps a row |
-| `frozen_columns:` | First N columns stay fixed on horizontal scroll |
-| `selection:` | `none` / `single` / `multi` |
-| `empty_state:` | Component shown when data is empty |
+| Directive         | Meaning                                                                                             |
+|-------------------|-----------------------------------------------------------------------------------------------------|
+| `columns:`        | Array of column defs — see §48.20                                                                   |
+| `data:`           | Bound collection                                                                                    |
+| `sortable:`       | Boolean — enable column sorting                                                                     |
+| `on sort:`        | Action fired with `{ column: String, direction: asc/desc }` when user taps a sortable column header |
+| `on row_tap:`     | Action fired with the row's bound data item when user taps a row                                    |
+| `frozen_columns:` | First N columns stay fixed on horizontal scroll                                                     |
+| `selection:`      | `none` / `single` / `multi`                                                                         |
+| `empty_state:`    | Component shown when data is empty                                                                  |
 
 **A11Y default role:** `grid`.
 
@@ -2418,14 +2489,14 @@ Wrap around a `Scroll` or `List`.
 
 ### 16a.42 SearchBar
 
-| Directive | Meaning |
-|---|---|
-| `placeholder:` | Hint text |
-| `bind:` | Binds to a `String` field |
-| `show_filter:` | Boolean — show a filter icon |
-| `on cancel:` | Action when user dismisses search |
-| `on filter:` | Action when user taps filter |
-| `autofocus:` | Boolean — focus immediately on mount |
+| Directive      | Meaning                              |
+|----------------|--------------------------------------|
+| `placeholder:` | Hint text                            |
+| `bind:`        | Binds to a `String` field            |
+| `show_filter:` | Boolean — show a filter icon         |
+| `on cancel:`   | Action when user dismisses search    |
+| `on filter:`   | Action when user taps filter         |
+| `autofocus:`   | Boolean — focus immediately on mount |
 
 ```ssdl
 #product_search: SearchBar {
@@ -2444,12 +2515,12 @@ Wrap around a `Scroll` or `List`.
 
 ### 16a.43 Accordion
 
-| Directive | Meaning |
-|---|---|
-| `items:` | Array of `{ header, content: #component_id }` or bound collection |
-| `allow_multiple:` | Boolean — multiple sections open simultaneously |
-| `on expand:` | Action when a section opens |
-| `on collapse:` | Action when a section closes |
+| Directive         | Meaning                                                           |
+|-------------------|-------------------------------------------------------------------|
+| `items:`          | Array of `{ header, content: #component_id }` or bound collection |
+| `allow_multiple:` | Boolean — multiple sections open simultaneously                   |
+| `on expand:`      | Action when a section opens                                       |
+| `on collapse:`    | Action when a section closes                                      |
 
 **A11Y:** header buttons use `button` role with `expanded` state.
 
@@ -2466,14 +2537,16 @@ Wrap around a `Scroll` or `List`.
 
 ### 16a.44 Collapsible
 
-| Directive | Meaning |
-|---|---|
-| `open:` | Boolean field or state controlling visibility |
-| `on toggle:` | Action fired when open state changes |
+| Directive    | Meaning                                       |
+|--------------|-----------------------------------------------|
+| `open:`      | Boolean field or state controlling visibility |
+| `on toggle:` | Action fired when open state changes          |
 
 Author supplies the trigger component — typically a `Btn` or `Link` with `on tap: set $open := !$open`.
 
-**A11Y:** The trigger component must reflect expanded/collapsed state. Add `a11y: "Show advanced options, collapsed"` / `"Hide advanced options, expanded"` on the trigger, or use `aria_expanded: $show_advanced` if the platform supports it. The collapsible region itself needs no additional role.
+**A11Y:** The trigger component must reflect expanded/collapsed state. Add `a11y: "Show advanced options, collapsed"` /
+`"Hide advanced options, expanded"` on the trigger, or use `aria_expanded: $show_advanced` if the platform supports it.
+The collapsible region itself needs no additional role.
 
 ```ssdl
 #advanced_options: Collapsible {
@@ -2488,7 +2561,8 @@ Author supplies the trigger component — typically a `Btn` or `Link` with `on t
 
 ### 16a.45 WrapStack (removed — use HStack { wrap: true })
 
-`WrapStack` is not a distinct component type. Use `HStack` with `wrap: true`. The `row_gap:` directive is added to `HStack` as a spacing companion to `gap:`.
+`WrapStack` is not a distinct component type. Use `HStack` with `wrap: true`. The `row_gap:` directive is added to
+`HStack` as a spacing companion to `gap:`.
 
 ```ssdl
 // Before (removed)
@@ -2508,12 +2582,12 @@ Author supplies the trigger component — typically a `Btn` or `Link` with `on t
 
 ### 16a.46 FormGroup
 
-| Directive | Meaning |
-|---|---|
-| `label:` | Section label |
-| `required:` | Boolean — shows required marker on the label |
-| `helper_text:` | Hint below the group |
-| `error:` | Group-level error (distinct from individual field errors) |
+| Directive      | Meaning                                                   |
+|----------------|-----------------------------------------------------------|
+| `label:`       | Section label                                             |
+| `required:`    | Boolean — shows required marker on the label              |
+| `helper_text:` | Hint below the group                                      |
+| `error:`       | Group-level error (distinct from individual field errors) |
 
 ```ssdl
 #address_group: FormGroup {
@@ -2528,9 +2602,11 @@ Author supplies the trigger component — typically a `Btn` or `Link` with `on t
 
 ### 16a.47 Masonry (removed — use Grid { masonry: true })
 
-`Masonry` is not a distinct component type. Use `Grid` with `masonry: true` for irregular item heights. All `Grid` directives apply; `masonry: true` disables uniform row height.
+`Masonry` is not a distinct component type. Use `Grid` with `masonry: true` for irregular item heights. All `Grid`
+directives apply; `masonry: true` disables uniform row height.
 
-**A11Y note:** items are read in DOM/source order by VoiceOver/TalkBack regardless of visual column position — this is expected.
+**A11Y note:** items are read in DOM/source order by VoiceOver/TalkBack regardless of visual column position — this is
+expected.
 
 ```ssdl
 // Before (removed)
@@ -2555,7 +2631,9 @@ Author supplies the trigger component — typically a `Btn` or `Link` with `on t
 
 Reuses standard directives only (`size:`, `visible_when:`). No component-specific directives.
 
-**A11Y default role:** `none` (decorative) when scoped to a row or card that itself has a loading state — the parent's `loading_when:` state should be announced instead. Use `a11y: announce_when_visible` only when the `InlineLoader` is the sole indication that something is happening (no loading text or state change on the parent).
+**A11Y default role:** `none` (decorative) when scoped to a row or card that itself has a loading state — the parent's
+`loading_when:` state should be announced instead. Use `a11y: announce_when_visible` only when the `InlineLoader` is the
+sole indication that something is happening (no loading text or state change on the parent).
 
 ```ssdl
 #sync_loader: InlineLoader {
@@ -2739,7 +2817,8 @@ SSDL supports two ways to express nesting: explicit parent references and inline
 
 ### 18.3 Recommended rule
 
-For production handoff, prefer explicit `in:` and `children:` references because they are easier to lint, diff, and convert into implementation tasks.
+For production handoff, prefer explicit `in:` and `children:` references because they are easier to lint, diff, and
+convert into implementation tasks.
 
 ---
 
@@ -2950,7 +3029,8 @@ Example:
 
 ## 21. Sizing directives
 
-Use `size` to express intended size. Do not use exact dimensions unless a platform-specific implementation note requires it.
+Use `size` to express intended size. Do not use exact dimensions unless a platform-specific implementation note requires
+it.
 
 ### 21.1 Base size tokens
 
@@ -2966,15 +3046,15 @@ xxl
 
 Recommended interpretation:
 
-| Token | Meaning |
-|---|---|
-| `xxs` | Tiny element, such as a dot or small badge |
-| `xs` | Extra-small element |
-| `sm` | Small element |
-| `md` | Default/medium element |
-| `lg` | Large, primary, or comfortable touch element |
-| `xl` | Extra-large or prominent element |
-| `xxl` | Hero-sized or highly prominent element |
+| Token | Meaning                                      |
+|-------|----------------------------------------------|
+| `xxs` | Tiny element, such as a dot or small badge   |
+| `xs`  | Extra-small element                          |
+| `sm`  | Small element                                |
+| `md`  | Default/medium element                       |
+| `lg`  | Large, primary, or comfortable touch element |
+| `xl`  | Extra-large or prominent element             |
+| `xxl` | Hero-sized or highly prominent element       |
 
 ### 21.2 Width and height hints
 
@@ -2996,14 +3076,14 @@ size: h:lg
 
 Recommended meanings:
 
-| Token | Meaning |
-|---|---|
-| `hug` | Size tightly to content |
-| `wrap` | Wrap content, allowing line breaks or natural expansion |
-| `fill` | Fill available parent space |
-| `full` | Full size of parent on that axis |
-| `screen` | Full screen size on that axis |
-| `content` | Natural content size |
+| Token     | Meaning                                                 |
+|-----------|---------------------------------------------------------|
+| `hug`     | Size tightly to content                                 |
+| `wrap`    | Wrap content, allowing line breaks or natural expansion |
+| `fill`    | Fill available parent space                             |
+| `full`    | Full size of parent on that axis                        |
+| `screen`  | Full screen size on that axis                           |
+| `content` | Natural content size                                    |
 
 Examples:
 
@@ -3085,12 +3165,12 @@ xxl
 
 ### 22.1 Spacing properties
 
-| Directive | Meaning |
-|---|---|
-| `gap` | Space between children in a container |
-| `pad` | Internal padding inside a component |
-| `margin` | External spacing around a component |
-| `inset` | Safe or edge inset, often for overlays/footers |
+| Directive | Meaning                                        |
+|-----------|------------------------------------------------|
+| `gap`     | Space between children in a container          |
+| `pad`     | Internal padding inside a component            |
+| `margin`  | External spacing around a component            |
+| `inset`   | Safe or edge inset, often for overlays/footers |
 
 Examples:
 
@@ -3155,13 +3235,13 @@ Examples:
 
 Recommended z-order semantics:
 
-| Layer | Meaning |
-|---|---|
-| `z:0` | Default content |
-| `z:1` | Above default content |
-| `z:overlay` | Full-screen or partial overlay |
-| `z:modal` | Modal/dialog level |
-| `z:toast` | Transient message above most UI |
+| Layer       | Meaning                         |
+|-------------|---------------------------------|
+| `z:0`       | Default content                 |
+| `z:1`       | Above default content           |
+| `z:overlay` | Full-screen or partial overlay  |
+| `z:modal`   | Modal/dialog level              |
+| `z:toast`   | Transient message above most UI |
 
 ---
 
@@ -3242,15 +3322,19 @@ Examples:
 
 Recommended interpretation:
 
-| Directive | Meaning |
-|---|---|
-| `visible_when` | Component exists or is visible only if condition is true |
-| `hidden_when` | Component is hidden if condition is true |
-| `enabled_when` | Component accepts interaction only if condition is true |
-| `readonly_when` | Component visible but not editable |
-| `loading_when` | Component shows loading treatment |
+| Directive       | Meaning                                                  |
+|-----------------|----------------------------------------------------------|
+| `visible_when`  | Component exists or is visible only if condition is true |
+| `hidden_when`   | Component is hidden if condition is true                 |
+| `enabled_when`  | Component accepts interaction only if condition is true  |
+| `readonly_when` | Component visible but not editable                       |
+| `loading_when`  | Component shows loading treatment                        |
 
-**Visibility vs tree presence:** SSDL treats `visible_when` and `hidden_when` as implementation-agnostic — whether the component is removed from the layout tree or merely invisible is an implementation detail. However, note the accessibility implication: a component hidden via opacity/display but still in the accessibility tree may be announced by screen readers. For components that should be fully absent from the accessibility tree when not visible (e.g., error banners), add `a11y: hidden_when_not_visible` to signal this intent to implementers.
+**Visibility vs tree presence:** SSDL treats `visible_when` and `hidden_when` as implementation-agnostic — whether the
+component is removed from the layout tree or merely invisible is an implementation detail. However, note the
+accessibility implication: a component hidden via opacity/display but still in the accessibility tree may be announced
+by screen readers. For components that should be fully absent from the accessibility tree when not visible (e.g., error
+banners), add `a11y: hidden_when_not_visible` to signal this intent to implementers.
 
 ---
 
@@ -3295,15 +3379,15 @@ For collection binding:
 
 ### 26.1 Collection directives
 
-| Directive | Meaning |
-|---|---|
-| `data:` | Bound collection field |
-| `item:` | Item template component ID |
-| `pagination:` | Pagination strategy |
-| `empty_state:` | Component shown when collection is empty |
-| `selection:` | Item selection mode |
-| `on scroll.end:` | Action when user scrolls near the end |
-| `repeat_for:` | Iteration binding (on item component) |
+| Directive        | Meaning                                  |
+|------------------|------------------------------------------|
+| `data:`          | Bound collection field                   |
+| `item:`          | Item template component ID               |
+| `pagination:`    | Pagination strategy                      |
+| `empty_state:`   | Component shown when collection is empty |
+| `selection:`     | Item selection mode                      |
+| `on scroll.end:` | Action when user scrolls near the end    |
+| `repeat_for:`    | Iteration binding (on item component)    |
 
 Pagination strategies:
 
@@ -3326,7 +3410,8 @@ multi              // Tap toggles item selection; multiple allowed
 
 ## 27. Event directives
 
-Use `on <event>:` for component-specific events. The event name matches the FLOW vocabulary — no `on_` prefix. An optional `when <condition>` guard may be appended inline.
+Use `on <event>:` for component-specific events. The event name matches the FLOW vocabulary — no `on_` prefix. An
+optional `when <condition>` guard may be appended inline.
 
 ```ssdl
 on tap: submitLogin()
@@ -3366,11 +3451,36 @@ Examples:
 }
 ```
 
+### 27.1 Component-to-FLOW event mapping
+
+When a component declares `on <event>:`, the corresponding FLOW entry uses a namespaced event name for system-level
+events. Direct user gestures map one-to-one.
+
+| Component directive | FLOW event                        | Notes                                |
+|---------------------|-----------------------------------|--------------------------------------|
+| `on tap:`           | `on tap #id`                      | Direct                               |
+| `on long_press:`    | `on long_press #id`               | Direct                               |
+| `on swipe_left:`    | `on swipe_left #id`               | Direct                               |
+| `on swipe_right:`   | `on swipe_right #id`              | Direct                               |
+| `on swipe_up:`      | `on swipe_up #id`                 | Direct                               |
+| `on swipe_down:`    | `on swipe_down #id`               | Direct                               |
+| `on change:`        | `on input.change #id`             | Input value changed                  |
+| `on focus:`         | `on focus #id`                    | Field gained focus                   |
+| `on blur:`          | `on blur #id`                     | Field lost focus                     |
+| `on submit:`        | `on keyboard.submit #id`          | Keyboard submit action               |
+| `on scroll.end:`    | `on scroll.near_end #id`          | Scroll approached end                |
+| `on refresh:`       | `on refresh #id`                  | Pull-to-refresh triggered            |
+| `on select:`        | `on select #id`                   | Item selected                        |
+| `on deselect:`      | `on deselect #id`                 | Item deselected                      |
+| `on appear:`        | `on screen.view` (lifecycle)      | Component became visible; see §29    |
+| `on disappear:`     | `on screen.disappear` (lifecycle) | Component left visible area; see §29 |
+
 ---
 
 ## 28. State section
 
-Use `STATES` to define named screen states and what the UI should do in each state. Declare the initial state with `initial:` at the top of the block.
+Use `STATES` to define named screen states and what the UI should do in each state. Declare the initial state with
+`initial:` at the top of the block.
 
 ```ssdl
 STATES {
@@ -3396,7 +3506,8 @@ STATES {
 }
 ```
 
-`initial:` is required when `STATE_TRANSITIONS` is present. It declares which state the screen enters on first load, before any user interaction.
+`initial:` is required when `STATE_TRANSITIONS` is present. It declares which state the screen enters on first load,
+before any user interaction.
 
 ### 28.1 Recommended state names
 
@@ -3419,7 +3530,8 @@ STATES {
 
 ### 28.2 State-transition table format
 
-Use `STATE_TRANSITIONS` as the **machine-readable canonical form** for all state changes. `STATES` is the human-readable summary. When both are present, `STATE_TRANSITIONS` governs implementation. If they conflict, update `STATES` to match.
+Use `STATE_TRANSITIONS` as the **machine-readable canonical form** for all state changes. `STATES` is the human-readable
+summary. When both are present, `STATE_TRANSITIONS` governs implementation. If they conflict, update `STATES` to match.
 
 ```ssdl
 STATE_TRANSITIONS {
@@ -3438,19 +3550,25 @@ STATE_TRANSITIONS {
 
 Three sections can express behavioral logic. Each owns a distinct responsibility:
 
-| Section | Owns | Does NOT own |
-|---|---|---|
-| `FLOW` | Event wiring — which event triggers which action or inline effect | Procedural logic, domain rules |
-| `BUSINESS_RULES` | Domain invariants — rules tied to product/business outcomes, independent of visual styling | UI event wiring, procedural steps |
-| `ACTIONS` | Procedural logic — step-by-step sequences, async calls, match/if branching | Simple event wiring, pure domain rules |
+| Section          | Owns                                                                                       | Does NOT own                           |
+|------------------|--------------------------------------------------------------------------------------------|----------------------------------------|
+| `FLOW`           | Event wiring — which event triggers which action or inline effect                          | Procedural logic, domain rules         |
+| `BUSINESS_RULES` | Domain invariants — rules tied to product/business outcomes, independent of visual styling | UI event wiring, procedural steps      |
+| `ACTIONS`        | Procedural logic — step-by-step sequences, async calls, match/if branching                 | Simple event wiring, pure domain rules |
 
-When the same guard appears in multiple sections, **`ACTIONS` is authoritative for execution**; `BUSINESS_RULES` documents intent; `FLOW` documents the trigger. Do not encode the same guard as both a `BUSINESS_RULES` condition and an `if` guard inside an `ACTIONS` function — pick one. Use `BUSINESS_RULES` for declarations that QA and product can verify independently of implementation; use `ACTIONS` for guards that require procedural context (e.g., checking earlier steps in the same function).
+When the same guard appears in multiple sections, **`ACTIONS` is authoritative for execution**; `BUSINESS_RULES`
+documents intent; `FLOW` documents the trigger. Do not encode the same guard as both a `BUSINESS_RULES` condition and an
+`if` guard inside an `ACTIONS` function — pick one. Use `BUSINESS_RULES` for declarations that QA and product can verify
+independently of implementation; use `ACTIONS` for guards that require procedural context (e.g., checking earlier steps
+in the same function).
 
 ---
 
 ## 29. LIFECYCLE section
 
-Use `LIFECYCLE` to declare screen-level and app-level events that affect this screen. This is distinct from `FLOW` (which handles user events) and `STATES` (which declares states). LIFECYCLE events drive state transitions and data refreshes that are not user-initiated.
+Use `LIFECYCLE` to declare screen-level and app-level events that affect this screen. This is distinct from `FLOW` (
+which handles user events) and `STATES` (which declares states). LIFECYCLE events drive state transitions and data
+refreshes that are not user-initiated.
 
 ```ssdl
 LIFECYCLE {
@@ -3465,14 +3583,14 @@ LIFECYCLE {
 
 ### 29.1 Lifecycle event vocabulary
 
-| Event | When it fires |
-|---|---|
-| `screen.view` | Every time the screen becomes visible — initial push AND return from a child screen or modal |
-| `screen.first_view` | Only on the first presentation of this screen instance |
-| `screen.disappear` | When another screen covers this one (not on destruction) |
-| `screen.destroy` | When the screen is popped from the stack and cleaned up |
-| `app.foreground` | When the app returns from background while this screen is active |
-| `app.background` | When the app moves to background while this screen is active |
+| Event               | When it fires                                                                                |
+|---------------------|----------------------------------------------------------------------------------------------|
+| `screen.view`       | Every time the screen becomes visible — initial push AND return from a child screen or modal |
+| `screen.first_view` | Only on the first presentation of this screen instance                                       |
+| `screen.disappear`  | When another screen covers this one (not on destruction)                                     |
+| `screen.destroy`    | When the screen is popped from the stack and cleaned up                                      |
+| `app.foreground`    | When the app returns from background while this screen is active                             |
+| `app.background`    | When the app moves to background while this screen is active                                 |
 
 ### 29.2 Common patterns
 
@@ -3522,7 +3640,8 @@ ACTIONS {
 
 ## 30. PERMISSIONS section
 
-Use `PERMISSIONS` to declare OS-level permissions the screen requires, when to request them, and how to handle each outcome.
+Use `PERMISSIONS` to declare OS-level permissions the screen requires, when to request them, and how to handle each
+outcome.
 
 ```ssdl
 PERMISSIONS {
@@ -3569,17 +3688,18 @@ health                    // HealthKit (iOS) / Health Connect (Android)
 tracking                  // IDFA / ATT on iOS
 ```
 
-This list is not exhaustive. Teams may add project-specific permission types (e.g., `nfc`, `speech_recognition`) following the same pattern. Each added type should document its platform scope in a `//` comment.
+This list is not exhaustive. Teams may add project-specific permission types (e.g., `nfc`, `speech_recognition`)
+following the same pattern. Each added type should document its platform scope in a `//` comment.
 
 ### 30.2 Permission states
 
-| State | Meaning |
-|---|---|
-| `not_determined` | User has not been asked yet |
-| `authorized` | User granted the permission |
-| `denied` | User explicitly denied |
-| `restricted` | Device-level restriction (parental controls, MDM) |
-| `provisional` | Notifications only: granted quietly, without alerts |
+| State            | Meaning                                             |
+|------------------|-----------------------------------------------------|
+| `not_determined` | User has not been asked yet                         |
+| `authorized`     | User granted the permission                         |
+| `denied`         | User explicitly denied                              |
+| `restricted`     | Device-level restriction (parental controls, MDM)   |
+| `provisional`    | Notifications only: granted quietly, without alerts |
 
 ### 30.3 Request timing options
 
@@ -3619,22 +3739,27 @@ FEATURE_FLAGS {
 
 ### 31.1 Feature flag fields
 
-| Field | Meaning | Required |
-|---|---|---|
-| `when enabled:` | Effects when the flag evaluates to enabled | Yes |
-| `when disabled:` | Effects when the flag evaluates to disabled | Recommended |
-| `default:` | Flag value in production before a controlled rollout begins | Yes |
-| `fallback:` | Flag value used when the flag service is unreachable or evaluation fails | Recommended |
+| Field            | Meaning                                                                  | Required    |
+|------------------|--------------------------------------------------------------------------|-------------|
+| `when enabled:`  | Effects when the flag evaluates to enabled                               | Yes         |
+| `when disabled:` | Effects when the flag evaluates to disabled                              | Recommended |
+| `default:`       | Flag value in production before a controlled rollout begins              | Yes         |
+| `fallback:`      | Flag value used when the flag service is unreachable or evaluation fails | Recommended |
 
-`default:` and `fallback:` are independent. Example: a new feature may have `default: disabled` (off before rollout) and `fallback: disabled` (safe off if flag service fails). A critical fix may have `default: enabled` but `fallback: enabled` (fail open). Always specify `fallback:` for flags that gate user-visible features.
+`default:` and `fallback:` are independent. Example: a new feature may have `default: disabled` (off before rollout) and
+`fallback: disabled` (safe off if flag service fails). A critical fix may have `default: enabled` but
+`fallback: enabled` (fail open). Always specify `fallback:` for flags that gate user-visible features.
 
 ### 31.2 Feature flag rules
 
-- Every component whose `visible_when` or `hidden_when` condition references a feature flag must have a corresponding `FEATURE_FLAGS` entry.
-- The `default:` field must be `enabled` or `disabled`. It documents the flag's state in production before a controlled rollout.
+- Every component whose `visible_when` or `hidden_when` condition references a feature flag must have a corresponding
+  `FEATURE_FLAGS` entry.
+- The `default:` field must be `enabled` or `disabled`. It documents the flag's state in production before a controlled
+  rollout.
 - Feature flag conditions in `visible_when` should delegate to a named flag rather than embedding the flag check inline:
 
 Preferred:
+
 ```ssdl
 #new_payment_section: Card {
   visible_when: flag.new_payment_flow.enabled
@@ -3642,6 +3767,7 @@ Preferred:
 ```
 
 Avoid (flag logic scattered, not auditable):
+
 ```ssdl
 #new_payment_section: Card {
   visible_when: $user.bucket == "experiment_b"
@@ -3652,7 +3778,8 @@ Avoid (flag logic scattered, not auditable):
 
 ## 32. ANIMATION section
 
-Use `ANIMATION` to express motion intent for screen transitions and component enter/exit animations. This section enables `reduced_motion` alternatives to be specified alongside each animation.
+Use `ANIMATION` to express motion intent for screen transitions and component enter/exit animations. This section
+enables `reduced_motion` alternatives to be specified alongside each animation.
 
 ```ssdl
 ANIMATION {
@@ -3712,12 +3839,12 @@ spin                  // Continuous rotation (spinners)
 **Speed tokens:**
 
 | Token | Approximate duration |
-|---|---|
-| `xs` | ~100ms |
-| `sm` | ~200ms |
-| `md` | ~300ms |
-| `lg` | ~500ms |
-| `xl` | ~700ms |
+|-------|----------------------|
+| `xs`  | ~100ms               |
+| `sm`  | ~200ms               |
+| `md`  | ~300ms               |
+| `lg`  | ~500ms               |
+| `xl`  | ~700ms               |
 
 **Easing (optional second parameter):**
 
@@ -3727,13 +3854,13 @@ slide_up(md, spring)
 scale_in(sm, ease_in_out)
 ```
 
-| Easing token | Meaning |
-|---|---|
-| `ease_in` | Starts slow, ends fast — use for exits |
-| `ease_out` | Starts fast, ends slow — use for entrances |
+| Easing token  | Meaning                                                            |
+|---------------|--------------------------------------------------------------------|
+| `ease_in`     | Starts slow, ends fast — use for exits                             |
+| `ease_out`    | Starts fast, ends slow — use for entrances                         |
 | `ease_in_out` | Slow start and end — use for transitions between two stable states |
-| `spring` | Physics-based overshoot — native feel on iOS/Android |
-| `linear` | Constant speed — use for loaders and progress indicators |
+| `spring`      | Physics-based overshoot — native feel on iOS/Android               |
+| `linear`      | Constant speed — use for loaders and progress indicators           |
 
 When omitted, easing defaults to `ease_out` for enter animations and `ease_in` for exit animations.
 
@@ -3748,7 +3875,8 @@ Use `then` to sequence animations on the same component.
 }
 ```
 
-Each step in a `then` chain completes before the next begins. Reduced motion applies to the entire chain — specify a single reduced-motion alternative for the full sequence.
+Each step in a `then` chain completes before the next begins. Reduced motion applies to the entire chain — specify a
+single reduced-motion alternative for the full sequence.
 
 ### 32.2 Shared element transitions
 
@@ -3764,7 +3892,9 @@ The string in `shared(...)` is the shared element key that the destination scree
 
 ### 32.3 Reduced motion rule
 
-`reduced_motion` is required on every animation that conveys meaning (entrance, exit, error shake). Use `instant` when the animation is for delight only and absence doesn't hurt comprehension. Use the reduced-motion alternative when the animation communicates state change (e.g., sliding in an error banner).
+`reduced_motion` is required on every animation that conveys meaning (entrance, exit, error shake). Use `instant` when
+the animation is for delight only and absence doesn't hurt comprehension. Use the reduced-motion alternative when the
+animation communicates state change (e.g., sliding in an error banner).
 
 ---
 
@@ -3783,7 +3913,8 @@ VALIDATION {
 
 ### 33.1 Cross-field validation
 
-Cross-field rules use the same `condition => message` syntax and may reference any number of model fields. Attach a `fields:` hint to tell the UI which inputs should show the error.
+Cross-field rules use the same `condition => message` syntax and may reference any number of model fields. Attach a
+`fields:` hint to tell the UI which inputs should show the error.
 
 ```ssdl
 VALIDATION {
@@ -3796,13 +3927,16 @@ VALIDATION {
 }
 ```
 
-`fields:` is optional. When omitted the error is treated as a form-level (global) error. When present, the error is shown inline on the listed fields.
+`fields:` is optional. When omitted the error is treated as a form-level (global) error. When present, the error is
+shown inline on the listed fields.
 
-Cross-field rules are evaluated on submit and re-evaluated when any of their referenced fields change after the first submit attempt.
+Cross-field rules are evaluated on submit and re-evaluated when any of their referenced fields change after the first
+submit attempt.
 
 ### 33.2 Async validation
 
-Use the `async:` modifier for rules that require a server round-trip. The rule declares the intent; the implementation lives in an `ACTIONS` function.
+Use the `async:` modifier for rules that require a server round-trip. The rule declares the intent; the implementation
+lives in an `ACTIONS` function.
 
 ```ssdl
 VALIDATION {
@@ -3815,15 +3949,16 @@ VALIDATION {
 }
 ```
 
-| Property | Meaning |
-|---|---|
-| `async:` | Reference to an ACTIONS function that returns `true` (valid) or `false` (invalid) |
-| `when:` | Guard — only run the async check when this condition is true (avoids unnecessary calls) |
-| `loading_msg:` | Copy shown while the check is in flight |
-| `error_msg:` | Copy shown when the check returns invalid |
-| `fields:` | Which inputs show the inline error (same as cross-field rules) |
+| Property       | Meaning                                                                                 |
+|----------------|-----------------------------------------------------------------------------------------|
+| `async:`       | Reference to an ACTIONS function that returns `true` (valid) or `false` (invalid)       |
+| `when:`        | Guard — only run the async check when this condition is true (avoids unnecessary calls) |
+| `loading_msg:` | Copy shown while the check is in flight                                                 |
+| `error_msg:`   | Copy shown when the check returns invalid                                               |
+| `fields:`      | Which inputs show the inline error (same as cross-field rules)                          |
 
-Async validation runs on field blur and on submit. Results are debounced — implementations should wait at least 300ms after the last keystroke before firing.
+Async validation runs on field blur and on submit. Results are debounced — implementations should wait at least 300ms
+after the last keystroke before firing.
 
 ### 33.3 Explicit no-validation marker
 
@@ -3866,21 +4001,22 @@ VALIDATION_UI {
 
 Recommended validation display conventions:
 
-| Situation | Recommended behavior |
-|---|---|
-| Field untouched | Do not show field error |
-| Field blurred and invalid | Show field error |
-| Submit attempted | Show all relevant field errors |
-| User edits invalid field | Clear or live-update field error |
-| Server-side error | Show inline/global error as appropriate |
-| Cross-field rule fails on blur | Show on submit or when the second referenced field is blurred, not on the first field's blur |
-| Cross-field rule fails on submit | Show on all fields listed in `fields:`; show as form-level error if `fields:` omitted |
+| Situation                        | Recommended behavior                                                                         |
+|----------------------------------|----------------------------------------------------------------------------------------------|
+| Field untouched                  | Do not show field error                                                                      |
+| Field blurred and invalid        | Show field error                                                                             |
+| Submit attempted                 | Show all relevant field errors                                                               |
+| User edits invalid field         | Clear or live-update field error                                                             |
+| Server-side error                | Show inline/global error as appropriate                                                      |
+| Cross-field rule fails on blur   | Show on submit or when the second referenced field is blurred, not on the first field's blur |
+| Cross-field rule fails on submit | Show on all fields listed in `fields:`; show as form-level error if `fields:` omitted        |
 
 ---
 
 ## 34. Business rules section
 
-Use `BUSINESS_RULES` for product or domain behavior that is not just UI validation. See §28.3 for the authority chain between `BUSINESS_RULES`, `FLOW`, and `ACTIONS`.
+Use `BUSINESS_RULES` for product or domain behavior that is not just UI validation. See §28.3 for the authority chain
+between `BUSINESS_RULES`, `FLOW`, and `ACTIONS`.
 
 ```ssdl
 BUSINESS_RULES {
@@ -3949,26 +4085,30 @@ ACTIONS {
 
 ### 35.1 Pseudocode conventions
 
-| Pattern | Meaning |
-|---|---|
-| `if condition:` | Conditional branch |
-| `match value:` | Switch/case branch |
-| `await` | Async operation |
-| `return` | Stop current action |
-| `set @state` | Change screen state |
-| `$field := value` | Assign model value |
-| `emit event_name { ... }` | Track event |
-| `nav Destination` | Navigate |
-| `validate $field` | Run validation rules |
-| `recompute $field` | Recalculate derived value |
+| Pattern                   | Meaning                   |
+|---------------------------|---------------------------|
+| `if condition:`           | Conditional branch        |
+| `match value:`            | Switch/case branch        |
+| `await`                   | Async operation           |
+| `return`                  | Stop current action       |
+| `set @state`              | Change screen state       |
+| `$field := value`         | Assign model value        |
+| `emit event_name { ... }` | Track event               |
+| `nav Destination`         | Navigate                  |
+| `validate $field`         | Run validation rules      |
+| `recompute $field`        | Recalculate derived value |
 
 ---
 
 ## 36. FLOW section
 
-Use `FLOW` for event-driven behavior in a concise form. `FLOW` owns event wiring only — see §28.3 for the authority chain.
+Use `FLOW` for event-driven behavior in a concise form. `FLOW` owns event wiring only — see §28.3 for the authority
+chain.
 
-Lifecycle events used in `FLOW` (`screen.view`, `screen.first_view`, `screen.disappear`, `screen.destroy`, `app.foreground`, `app.background`) share the same vocabulary as §29.1. User-initiated events (`tap`, `input.change`, `keyboard.submit`, `scroll.near_end`, `long_press`, `swipe_left`, etc.) are FLOW-only. For analytics event triggers, prefer `screen.first_view` over `screen.view` to avoid duplicate fires on every re-navigation to the screen.
+Lifecycle events used in `FLOW` (`screen.view`, `screen.first_view`, `screen.disappear`, `screen.destroy`,
+`app.foreground`, `app.background`) share the same vocabulary as §29.1. User-initiated events (`tap`, `input.change`,
+`keyboard.submit`, `scroll.near_end`, `long_press`, `swipe_left`, etc.) are FLOW-only. For analytics event triggers,
+prefer `screen.first_view` over `screen.view` to avoid duplicate fires on every re-navigation to the screen.
 
 ```ssdl
 FLOW {
@@ -3994,7 +4134,11 @@ A flow line has this shape:
 on <event> [target] [when <condition>] do <effect>
 ```
 
-**FLOW event names** and **component `on <event>:` directive names** share the same vocabulary — `tap`, `long_press`, `swipe_left`, `change`, `blur`, `submit`. The only difference is syntax: component blocks use `on <event>: <effect> [when <condition>]`; FLOW lines use `on <event> [#target] [when <condition>] do <effect>`. Lifecycle and system events always use dot-separated namespaces: `screen.view`, `api.success`, `scroll.end`, `keyboard.submit`.
+**FLOW event names** and **component `on <event>:` directive names** share the same vocabulary — `tap`, `long_press`,
+`swipe_left`, `change`, `blur`, `submit`. The only difference is syntax: component blocks use
+`on <event>: <effect> [when <condition>]`; FLOW lines use `on <event> [#target] [when <condition>] do <effect>`.
+Lifecycle and system events always use dot-separated namespaces: `screen.view`, `api.success`, `scroll.end`,
+`keyboard.submit`.
 
 Examples:
 
@@ -4048,22 +4192,23 @@ API {
 
 Recommended fields:
 
-| Field | Meaning |
-|---|---|
-| `request` | HTTP method and endpoint |
-| `auth` | Token/session requirement: `bearer`, `api_key`, `none` |
-| `params` | Path/query params |
-| `headers` | Required headers |
-| `body` | Request body |
-| `success` | Success response shape |
-| `errors` | Known error statuses |
-| `timeout_ms` | Client timeout |
-| `retry` | Retry behavior: `none`, `once`, `exponential backoff max:<n>` |
-| `cache` | Cache strategy (see §13.1) |
+| Field        | Meaning                                                       |
+|--------------|---------------------------------------------------------------|
+| `request`    | HTTP method and endpoint                                      |
+| `auth`       | Token/session requirement: `bearer`, `api_key`, `none`        |
+| `params`     | Path/query params                                             |
+| `headers`    | Required headers                                              |
+| `body`       | Request body                                                  |
+| `success`    | Success response shape                                        |
+| `errors`     | Known error statuses                                          |
+| `timeout_ms` | Client timeout                                                |
+| `retry`      | Retry behavior: `none`, `once`, `exponential backoff max:<n>` |
+| `cache`      | Cache strategy (see §13.1)                                    |
 
 ### 37.1 Required ERRORS coverage
 
-Every status code listed in `API.errors` must have a corresponding entry in the `ERRORS` section or be explicitly marked as handled globally:
+Every status code listed in `API.errors` must have a corresponding entry in the `ERRORS` section or be explicitly marked
+as handled globally:
 
 ```ssdl
 errors: {
@@ -4105,14 +4250,14 @@ NAVIGATION {
 
 Recommended navigation properties:
 
-| Property | Meaning |
-|---|---|
-| `route` | Destination path |
-| `params` | Destination params |
-| `replace_stack` | Whether destination replaces history |
-| `presentation` | `push`, `modal`, `sheet`, `replace`, `tab_switch` |
-| `back_behavior` | Hardware/software back behavior |
-| `deep_link` | Associated deep link |
+| Property        | Meaning                                           |
+|-----------------|---------------------------------------------------|
+| `route`         | Destination path                                  |
+| `params`        | Destination params                                |
+| `replace_stack` | Whether destination replaces history              |
+| `presentation`  | `push`, `modal`, `sheet`, `replace`, `tab_switch` |
+| `back_behavior` | Hardware/software back behavior                   |
+| `deep_link`     | Associated deep link                              |
 
 ---
 
@@ -4157,33 +4302,34 @@ ANALYTICS {
 
 **Event fields:**
 
-| Field | Meaning | Default |
-|---|---|---|
+| Field     | Meaning                       | Default      |
+|-----------|-------------------------------|--------------|
 | `trigger` | What causes the event to fire | — (required) |
-| `props` | Event properties | `{}` |
-| `dedup` | Deduplication strategy | `session` |
+| `props`   | Event properties              | `{}`         |
+| `dedup`   | Deduplication strategy        | `session`    |
 
 **`dedup` values:**
 
-| Value | Meaning |
-|---|---|
-| `session` | Fire at most once per app session (default for screen-view events) |
+| Value             | Meaning                                                                     |
+|-------------------|-----------------------------------------------------------------------------|
+| `session`         | Fire at most once per app session (default for screen-view events)          |
 | `screen_instance` | Fire at most once per screen push (re-entering the screen resets the guard) |
-| `none` | No deduplication — fire every time the trigger occurs |
+| `none`            | No deduplication — fire every time the trigger occurs                       |
 
 **`privacy.consent` values:**
 
-| Value | Meaning |
-|---|---|
-| `required_before_fire` | No events fire until the user has accepted analytics consent |
-| `anonymized_before_consent` | Events fire without user-identifying props until consent is granted |
-| `not_required` | Screen does not collect personally identifiable data; consent check is not needed |
+| Value                       | Meaning                                                                           |
+|-----------------------------|-----------------------------------------------------------------------------------|
+| `required_before_fire`      | No events fire until the user has accepted analytics consent                      |
+| `anonymized_before_consent` | Events fire without user-identifying props until consent is granted               |
+| `not_required`              | Screen does not collect personally identifiable data; consent check is not needed |
 
 Rules:
 
 - Do not send passwords, raw tokens, secrets, or sensitive personal data.
 - If emails or phone numbers are needed, specify hashing or redaction in the `privacy` block.
-- Every critical CTA should have an analytics decision: tracked, intentionally not tracked, or inherited from global tracking.
+- Every critical CTA should have an analytics decision: tracked, intentionally not tracked, or inherited from global
+  tracking.
 - The `privacy` block is mandatory when the screen processes authentication, payment, or personal data.
 - The `privacy.consent` field is mandatory when the screen is subject to GDPR, CCPA, or equivalent consent requirements.
 
@@ -4226,22 +4372,24 @@ A11Y {
 
 Recommended accessibility topics:
 
-| Topic | What to specify |
-|---|---|
-| Screen title | What screen reader announces on entry |
-| Focus order | Logical order of interactive elements |
-| Labels | Screen-reader labels for inputs/actions |
-| Error announcement | Whether errors are announced when shown |
-| Touch targets | Minimum interactive area |
-| Dynamic type | Text scaling support |
-| Contrast | `wcag_aa` (4.5:1) or `wcag_aaa` (7:1) |
-| Keyboard behavior | Return key and focus movement |
-| Reduced motion | Behavior when animations are disabled |
-| Roles | Semantic role overrides for non-obvious components |
+| Topic              | What to specify                                    |
+|--------------------|----------------------------------------------------|
+| Screen title       | What screen reader announces on entry              |
+| Focus order        | Logical order of interactive elements              |
+| Labels             | Screen-reader labels for inputs/actions            |
+| Error announcement | Whether errors are announced when shown            |
+| Touch targets      | Minimum interactive area                           |
+| Dynamic type       | Text scaling support                               |
+| Contrast           | `wcag_aa` (4.5:1) or `wcag_aaa` (7:1)              |
+| Keyboard behavior  | Return key and focus movement                      |
+| Reduced motion     | Behavior when animations are disabled              |
+| Roles              | Semantic role overrides for non-obvious components |
 
 ### 40.1 Semantic roles
 
-Each component type has a default inferred role (e.g., `Btn` → `button`, `Txt` → `text`, `Input` → `textfield`, `List` → `list`). Use the `roles:` block only to override the inferred role when a component is used in a non-standard semantic context.
+Each component type has a default inferred role (e.g., `Btn` → `button`, `Txt` → `text`, `Input` → `textfield`, `List` →
+`list`). Use the `roles:` block only to override the inferred role when a component is used in a non-standard semantic
+context.
 
 ```ssdl
 A11Y {
@@ -4271,13 +4419,15 @@ dialog
 none           // Remove from accessibility tree entirely (decorative elements)
 ```
 
-Roles map to `accessibilityRole` (React Native), `UIAccessibilityTraits` (iOS), and `android:accessibilityDelegate` (Android). `heading(n)` maps to heading level where supported.
+Roles map to `accessibilityRole` (React Native), `UIAccessibilityTraits` (iOS), and `android:accessibilityDelegate` (
+Android). `heading(n)` maps to heading level where supported.
 
 ---
 
 ## 41. ERRORS section
 
-Use `ERRORS` for expected failures and recovery. Every error status code declared in `API.errors` must have a corresponding entry here or an inline `// handled:` annotation in the API section (§37.1).
+Use `ERRORS` for expected failures and recovery. Every error status code declared in `API.errors` must have a
+corresponding entry here or an inline `// handled:` annotation in the API section (§37.1).
 
 ```ssdl
 ERRORS {
@@ -4369,7 +4519,8 @@ Recommended acceptance coverage:
 
 ## 43. OPEN_QUESTIONS section
 
-Use this section only while the spec is not ready. Unresolved questions with `blocks: ready` prevent the spec from being marked `status: ready`.
+Use this section only while the spec is not ready. Unresolved questions with `blocks: ready` prevent the spec from being
+marked `status: ready`.
 
 ```ssdl
 OPEN_QUESTIONS {
@@ -4391,12 +4542,12 @@ OPEN_QUESTIONS {
 
 ### 43.1 Question fields
 
-| Field | Meaning | Required |
-|---|---|---|
-| `question` | The unresolved question | Yes |
-| `owner` | Who is responsible for resolving it | Yes |
-| `blocks` | What the question blocks: `ready`, a section name, or a specific AC/BR/VAL ID | Yes |
-| `status` | Current status | Yes |
+| Field      | Meaning                                                                       | Required |
+|------------|-------------------------------------------------------------------------------|----------|
+| `question` | The unresolved question                                                       | Yes      |
+| `owner`    | Who is responsible for resolving it                                           | Yes      |
+| `blocks`   | What the question blocks: `ready`, a section name, or a specific AC/BR/VAL ID | Yes      |
+| `status`   | Current status                                                                | Yes      |
 
 ### 43.2 Status values
 
@@ -4414,7 +4565,8 @@ A `ready` spec must have no questions with `status: open` or `status: pending_*`
 
 ## 44. Screen variants and inheritance
 
-Use `extends` to create a variant that inherits all sections from a base screen and applies targeted overrides. This avoids full duplication when screens differ by 10–30%.
+Use `extends` to create a variant that inherits all sections from a base screen and applies targeted overrides. This
+avoids full duplication when screens differ by 10–30%.
 
 ```ssdl
 SCREEN CheckoutPaymentGuest v1 extends CheckoutPayment v2
@@ -4451,11 +4603,11 @@ OVERRIDE {
 
 ### 44.1 OVERRIDE directives
 
-| Directive | Meaning |
-|---|---|
-| `add:` | Add a new item to a list or block |
-| `remove:` | Remove an item by ID |
-| `replace:` | Replace an item by ID with a new definition |
+| Directive  | Meaning                                         |
+|------------|-------------------------------------------------|
+| `add:`     | Add a new item to a list or block               |
+| `remove:`  | Remove an item by ID                            |
+| `replace:` | Replace an item by ID with a new definition     |
 | `+ "text"` | Append a list item (in `SCOPE.out`, `SCOPE.in`) |
 
 ### 44.2 Inheritance rules
@@ -4492,7 +4644,7 @@ UI
   #password: Pwd "Password" in:#form bind:$password size:same_w(#email) h:lg
   #forgot: Link "Forgot password?" in:#form align:end -> ForgotPassword
   #error: Banner $error_msg in:#form show:$error_msg.exists
-  #submit: Btn "Log In" in:#form size:w:fill h:lg enabled:$can_submit loading:@loading on:submitLogin()
+  #submit: Btn "Log In" in:#form size:w:fill h:lg enabled:$can_submit loading:@loading on tap:submitLogin()
 
 VAL
   $email.empty => "Email is required"
@@ -4525,16 +4677,18 @@ AC
 
 ### 45.1 Compact mode grammar rules
 
-| Element | Compact form | Full form equivalent |
-|---|---|---|
-| Section header | `MODEL` (no braces) | `MODEL { ... }` |
-| Validation rule | `$email.empty => "Email is required"` | `VAL-01: $email.empty => "Email is required"` — IDs are auto-assigned during expansion |
-| Single action | `ACTION submitLogin()` + indented body | `ACTIONS { submitLogin() { ... } }` — no `{ }` around body; indentation delimits the block |
-| Multiple actions | Not supported — use full `ACTIONS { }` | `ACTIONS { fn1() { ... } fn2() { ... } }` |
-| Flow event | `tap #submit when $can_submit => submitLogin()` | `on tap #submit when $can_submit do submitLogin()` |
-| AC entry | `Given ... Then ...` (no ID) | `AC-01: Given ... Then ...` — IDs assigned during expansion |
+| Element          | Compact form                                    | Full form equivalent                                                                       |
+|------------------|-------------------------------------------------|--------------------------------------------------------------------------------------------|
+| Section header   | `MODEL` (no braces)                             | `MODEL { ... }`                                                                            |
+| Validation rule  | `$email.empty => "Email is required"`           | `VAL-01: $email.empty => "Email is required"` — IDs are auto-assigned during expansion     |
+| Single action    | `ACTION submitLogin()` + indented body          | `ACTIONS { submitLogin() { ... } }` — no `{ }` around body; indentation delimits the block |
+| Multiple actions | Not supported — use full `ACTIONS { }`          | `ACTIONS { fn1() { ... } fn2() { ... } }`                                                  |
+| Flow event       | `tap #submit when $can_submit => submitLogin()` | `on tap #submit when $can_submit do submitLogin()`                                         |
+| AC entry         | `Given ... Then ...` (no ID)                    | `AC-01: Given ... Then ...` — IDs assigned during expansion                                |
 
-**ID assignment during expansion:** `VAL`, `AC`, `BR`, and `ERR` entries without explicit IDs are assigned IDs sequentially in source order (`VAL-01`, `VAL-02`…). If an entry already has an ID it is kept as-is. Gaps in numbering after partial expansion are allowed.
+**ID assignment during expansion:** `VAL`, `AC`, `BR`, and `ERR` entries without explicit IDs are assigned IDs
+sequentially in source order (`VAL-01`, `VAL-02`…). If an entry already has an ID it is kept as-is. Gaps in numbering
+after partial expansion are allowed.
 
 Compact mode can be expanded into full mode before engineering handoff.
 
@@ -5359,6 +5513,11 @@ ACCEPTANCE {
 
 ## 48. UI directive vocabulary reference
 
+This section is a flat quick-reference listing of every directive token and value defined throughout the body of this
+specification. **The body sections (§19–§26, §32, etc.) are authoritative.** When a token in this reference differs from
+its definition in the body, the body definition — including its semantics, rationale, and examples — governs. This
+reference is a convenience; it is not independently normative.
+
 ### 48.1 Positions
 
 ```txt
@@ -5513,7 +5672,8 @@ drag_to_reorder
 
 ### 48.7 Style tokens (typography)
 
-Use `style:` on text-bearing components to indicate typographic intent. Exact rendering is determined by the design system.
+Use `style:` on text-bearing components to indicate typographic intent. Exact rendering is determined by the design
+system.
 
 ```txt
 display_xl
@@ -5612,7 +5772,9 @@ spin
 transition: shared(<key>)
 ```
 
-Use `transition: shared(<key>)` on a component to declare it participates in a shared-element transition. The `<key>` string must match the declaration on the corresponding component in the destination screen. Both source and destination screens must declare the same key; mismatched keys produce no animation. See §32.2 for ANIMATION-level declaration.
+Use `transition: shared(<key>)` on a component to declare it participates in a shared-element transition. The `<key>`
+string must match the declaration on the corresponding component in the destination screen. Both source and destination
+screens must declare the same key; mismatched keys produce no animation. See §32.2 for ANIMATION-level declaration.
 
 ### 48.11 Map zoom levels
 
@@ -5708,13 +5870,13 @@ A column definition inside `columns:`:
 { id: col_id, header: "Display Name", width: SizeToken, sortable: true, frozen: false }
 ```
 
-| Field | Meaning |
-|---|---|
-| `id` | Unique column key — used in `on sort:` payload |
-| `header` | Visible column heading |
-| `width` | Size token or `fill` for remaining space |
-| `sortable` | Boolean — column header tappable for sort |
-| `frozen` | Boolean — column stays fixed on horizontal scroll |
+| Field      | Meaning                                           |
+|------------|---------------------------------------------------|
+| `id`       | Unique column key — used in `on sort:` payload    |
+| `header`   | Visible column heading                            |
+| `width`    | Size token or `fill` for remaining space          |
+| `sortable` | Boolean — column header tappable for sort         |
+| `frozen`   | Boolean — column stays fixed on horizontal scroll |
 
 ### 48.21 Progress styles
 
@@ -5802,23 +5964,23 @@ custom           // Custom — pair with an explicit illustration: and title:
 
 Use these rules when the spec contains overlapping directives.
 
-| Situation | Resolution |
-|---|---|
-| `in:` parent conflicts with parent `children` list | The explicit `in:` value wins; update the parent `children` list during review. |
-| Component has no `in:` | It is assumed to be a root child of `#screen` only if it appears in `#screen.children`; otherwise it is invalid. |
-| `visible_when` and `hidden_when` both present | `hidden_when` wins if both evaluate true; prefer using only one. |
-| General `size` and axis-specific `w:`/`h:` conflict | Axis-specific values win. |
-| `pos` conflicts with container ordering | Container child order wins for stack/list containers; `pos` is treated as hint. |
-| `enabled_when` conflicts with `@loading` state | Loading disables interactive controls unless explicitly overridden. |
-| `COPY` key missing | Treat as a spec error before engineering handoff. |
-| UI event and FLOW both define same action | They should match. If they differ, `FLOW` is canonical for behavior; UI event is a convenience annotation. |
-| API error listed but no UI error behavior | Add an `ERRORS` entry or mark as `// handled: globally` in the API errors block. |
-| Analytics event references sensitive data | Remove, hash, or redact it before approval. |
-| `visible_when` and `FEATURE_FLAGS` both control the same component's visibility | `FEATURE_FLAGS` governs flag-gated components; do not duplicate the flag check in `visible_when`. |
-| `animate:` and `reduced_motion: instant` (from A11Y or ANIMATION) | `reduced_motion` always wins; `animate:` is the intended motion, `reduced_motion` is the accessible fallback. |
-| `STATES` and `STATE_TRANSITIONS` conflict | `STATE_TRANSITIONS` is canonical; update `STATES` to match. |
-| Same guard encoded in both `BUSINESS_RULES` and `ACTIONS` | `ACTIONS` is authoritative for execution; `BUSINESS_RULES` documents intent. Remove the guard from whichever section it fits less naturally. |
-| `pos: below(#anchor)` where `#anchor` has `visible_when` or `hidden_when` | When the anchor is hidden, treat `pos` as `below(next_visible_sibling_above)`. **Preferred:** place conditional elements inside a container and rely on container ordering rather than anchoring to a conditionally visible component. |
+| Situation                                                                       | Resolution                                                                                                                                                                                                                             |
+|---------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `in:` parent conflicts with parent `children` list                              | The explicit `in:` value wins; update the parent `children` list during review.                                                                                                                                                        |
+| Component has no `in:`                                                          | It is assumed to be a root child of `#screen` only if it appears in `#screen.children`; otherwise it is invalid.                                                                                                                       |
+| `visible_when` and `hidden_when` both present                                   | `hidden_when` wins if both evaluate true; prefer using only one.                                                                                                                                                                       |
+| General `size` and axis-specific `w:`/`h:` conflict                             | Axis-specific values win.                                                                                                                                                                                                              |
+| `pos` conflicts with container ordering                                         | Container child order wins for stack/list containers; `pos` is treated as hint.                                                                                                                                                        |
+| `enabled_when` conflicts with `@loading` state                                  | Loading disables interactive controls unless explicitly overridden.                                                                                                                                                                    |
+| `COPY` key missing                                                              | Treat as a spec error before engineering handoff.                                                                                                                                                                                      |
+| UI event and FLOW both define same action                                       | They should match. If they differ, `FLOW` is canonical for behavior; UI event is a convenience annotation.                                                                                                                             |
+| API error listed but no UI error behavior                                       | Add an `ERRORS` entry or mark as `// handled: globally` in the API errors block.                                                                                                                                                       |
+| Analytics event references sensitive data                                       | Remove, hash, or redact it before approval.                                                                                                                                                                                            |
+| `visible_when` and `FEATURE_FLAGS` both control the same component's visibility | `FEATURE_FLAGS` governs flag-gated components; do not duplicate the flag check in `visible_when`.                                                                                                                                      |
+| `animate:` and `reduced_motion: instant` (from A11Y or ANIMATION)               | `reduced_motion` always wins; `animate:` is the intended motion, `reduced_motion` is the accessible fallback.                                                                                                                          |
+| `STATES` and `STATE_TRANSITIONS` conflict                                       | `STATE_TRANSITIONS` is canonical; update `STATES` to match.                                                                                                                                                                            |
+| Same guard encoded in both `BUSINESS_RULES` and `ACTIONS`                       | `ACTIONS` is authoritative for execution; `BUSINESS_RULES` documents intent. Remove the guard from whichever section it fits less naturally.                                                                                           |
+| `pos: below(#anchor)` where `#anchor` has `visible_when` or `hidden_when`       | When the anchor is hidden, treat `pos` as `below(next_visible_sibling_above)`. **Preferred:** place conditional elements inside a container and rely on container ordering rather than anchoring to a conditionally visible component. |
 
 ---
 
@@ -5994,36 +6156,42 @@ LINT-053: An imported item that is never referenced anywhere in the importing sc
 
 A final review pass was applied to this specification. The findings below describe changes from v0 (draft) to v1.0.0.
 
-| Finding | Risk | Resolution applied |
-|---|---|---|
-| UI directives could be confused with exact pixel constraints. | Teams might over-specify implementation details. | Defined positioning, sizing, and spacing as semantic hints, not exact coordinates. |
-| Parent/child relationships could be ambiguous when both `in:` and `children` are used. | Component tree could become inconsistent. | Added conflict-resolution rule: explicit `in:` wins. |
-| `pos` inside stack containers could imply absolute positioning. | Designers and engineers could interpret layout differently. | Added rule: container order wins for stack/list containers; `pos` remains a hint. |
-| Sizing tokens lacked clear interpretation. | `lg`, `hug`, and `fill` could be interpreted inconsistently. | Added token meaning table and axis-specific examples. |
-| `style` directive used in full example but undefined in grammar. | AI and human readers invent their own interpretation. | Added `StyleDirective` to §17, typography token vocabulary to §48.7. |
-| `no_validation` referenced in LINT-008 but undefined. | Spec fails its own lint rule. | Defined `validation: none` syntax on components and `$field: no_validation` in VALIDATION. |
-| STATE_TRANSITIONS and STATES overlapped with no defined authority. | Conflicting state machine representations. | Declared STATE_TRANSITIONS as machine-readable canonical form; STATES as human summary. |
-| FLOW, BUSINESS_RULES, and ACTIONS encoded the same guards redundantly. | Triple-encoding of conditions caused drift between sections. | Defined authority chain in §28.3: ACTIONS owns execution, BUSINESS_RULES owns intent, FLOW owns event wiring. |
-| Event vocabulary missing long_press, swipe, appear, disappear. | Mobile-critical events could not be expressed. | Added `on long_press:`, `on swipe_*:`, `on appear:`, `on disappear:`, `on select:` to §27 using unified `on <event>:` syntax. |
-| No screen lifecycle events beyond screen.view. | Re-appear, foreground, and background behaviors underdefined. | Added LIFECYCLE section (§29) with event vocabulary. |
-| No OS permissions declaration. | Permission-denied states omitted from specs. | Added PERMISSIONS section (§30). |
-| No feature flag declaration. | Flag-gated components scattered across visible_when without registry. | Added FEATURE_FLAGS section (§31). |
-| No animation directives. | Motion intent lived in Figma only; reduced_motion had no spec basis. | Added ANIMATION section (§32) and animate:/transition: directives to component grammar. |
-| COPY had no interpolation or pluralization format. | Parameterized strings implemented inconsistently. | Added ICU message format guidance in §14.1. |
-| Keyboard type vocabulary informal. | Keyboard types varied by author. | Added keyboard: directive to component grammar and vocabulary in §48.8. |
-| DATA section had no cache strategy. | Engineers made cache decisions without product input. | Added cache strategy vocabulary and examples in §13.1. |
-| OPEN_QUESTIONS was free text. | Questions stayed open without ownership. | Added structured format with owner, blocks, and status fields in §43. |
-| ERR-500 declared in API but absent from ERRORS in full example. | Full example failed its own LINT-006. | Added ERR-500 to the full example ERRORS section. |
-| ANALYTICS_PRIVACY was a separate top-level block inconsistently placed. | Privacy rules drifted from the analytics events they governed. | Moved to analytics { privacy { ... } } sub-block in §39. |
-| No screen variant/inheritance mechanism. | Similar screens required full duplication. | Added extends declaration and OVERRIDE block in §44. |
-| No contrast token in A11Y. | Accessibility contrast requirement ambiguous. | Added contrast: wcag_aa / wcag_aaa to A11Y vocabulary and example. |
-| List/collection behavior underdefined. | Pagination, selection, empty state left to engineers. | Added pagination, selection, empty_state, and `on scroll.end:` to collection binding in §26. |
-| ACTORS.systems lacked type guidance. | System actors disconnected from API section. | Added guidance: each system actor should correspond to an API or DATA entry. |
-| Version upgrade path not addressed. | Teams had no way to track spec changes. | Added META.changelog field in §7. |
+| Finding                                                                                | Risk                                                                  | Resolution applied                                                                                                            |
+|----------------------------------------------------------------------------------------|-----------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------|
+| UI directives could be confused with exact pixel constraints.                          | Teams might over-specify implementation details.                      | Defined positioning, sizing, and spacing as semantic hints, not exact coordinates.                                            |
+| Parent/child relationships could be ambiguous when both `in:` and `children` are used. | Component tree could become inconsistent.                             | Added conflict-resolution rule: explicit `in:` wins.                                                                          |
+| `pos` inside stack containers could imply absolute positioning.                        | Designers and engineers could interpret layout differently.           | Added rule: container order wins for stack/list containers; `pos` remains a hint.                                             |
+| Sizing tokens lacked clear interpretation.                                             | `lg`, `hug`, and `fill` could be interpreted inconsistently.          | Added token meaning table and axis-specific examples.                                                                         |
+| `style` directive used in full example but undefined in grammar.                       | AI and human readers invent their own interpretation.                 | Added `StyleDirective` to §17, typography token vocabulary to §48.7.                                                          |
+| `no_validation` referenced in LINT-008 but undefined.                                  | Spec fails its own lint rule.                                         | Defined `validation: none` syntax on components and `$field: no_validation` in VALIDATION.                                    |
+| STATE_TRANSITIONS and STATES overlapped with no defined authority.                     | Conflicting state machine representations.                            | Declared STATE_TRANSITIONS as machine-readable canonical form; STATES as human summary.                                       |
+| FLOW, BUSINESS_RULES, and ACTIONS encoded the same guards redundantly.                 | Triple-encoding of conditions caused drift between sections.          | Defined authority chain in §28.3: ACTIONS owns execution, BUSINESS_RULES owns intent, FLOW owns event wiring.                 |
+| Event vocabulary missing long_press, swipe, appear, disappear.                         | Mobile-critical events could not be expressed.                        | Added `on long_press:`, `on swipe_*:`, `on appear:`, `on disappear:`, `on select:` to §27 using unified `on <event>:` syntax. |
+| No screen lifecycle events beyond screen.view.                                         | Re-appear, foreground, and background behaviors underdefined.         | Added LIFECYCLE section (§29) with event vocabulary.                                                                          |
+| No OS permissions declaration.                                                         | Permission-denied states omitted from specs.                          | Added PERMISSIONS section (§30).                                                                                              |
+| No feature flag declaration.                                                           | Flag-gated components scattered across visible_when without registry. | Added FEATURE_FLAGS section (§31).                                                                                            |
+| No animation directives.                                                               | Motion intent lived in Figma only; reduced_motion had no spec basis.  | Added ANIMATION section (§32) and animate:/transition: directives to component grammar.                                       |
+| COPY had no interpolation or pluralization format.                                     | Parameterized strings implemented inconsistently.                     | Added ICU message format guidance in §14.1.                                                                                   |
+| Keyboard type vocabulary informal.                                                     | Keyboard types varied by author.                                      | Added keyboard: directive to component grammar and vocabulary in §48.8.                                                       |
+| DATA section had no cache strategy.                                                    | Engineers made cache decisions without product input.                 | Added cache strategy vocabulary and examples in §13.1.                                                                        |
+| OPEN_QUESTIONS was free text.                                                          | Questions stayed open without ownership.                              | Added structured format with owner, blocks, and status fields in §43.                                                         |
+| ERR-500 declared in API but absent from ERRORS in full example.                        | Full example failed its own LINT-006.                                 | Added ERR-500 to the full example ERRORS section.                                                                             |
+| ANALYTICS_PRIVACY was a separate top-level block inconsistently placed.                | Privacy rules drifted from the analytics events they governed.        | Moved to analytics { privacy { ... } } sub-block in §39.                                                                      |
+| No screen variant/inheritance mechanism.                                               | Similar screens required full duplication.                            | Added extends declaration and OVERRIDE block in §44.                                                                          |
+| No contrast token in A11Y.                                                             | Accessibility contrast requirement ambiguous.                         | Added contrast: wcag_aa / wcag_aaa to A11Y vocabulary and example.                                                            |
+| List/collection behavior underdefined.                                                 | Pagination, selection, empty state left to engineers.                 | Added pagination, selection, empty_state, and `on scroll.end:` to collection binding in §26.                                  |
+| ACTORS.systems lacked type guidance.                                                   | System actors disconnected from API section.                          | Added guidance: each system actor should correspond to an API or DATA entry.                                                  |
+| Version upgrade path not addressed.                                                    | Teams had no way to track spec changes.                               | Added META.changelog field in §7.                                                                                             |
 
-Known gaps identified in the v0→v1 review were resolved in v1.0.0. A subsequent pass (v1.1.0) addressed additional gaps: cross-field and async validation, animation easing and `then` chaining, semantic roles in A11Y, analytics deduplication and consent, unified `on event:` syntax, `screen.view` / `screen.first_view` lifecycle vocabulary, `initial:` state declaration, `fallback:` for feature flags, and expanded component directives (`autocomplete`, `error:`, `test_id:`, `min/max/step`, `checked_when`, etc.).
+Known gaps identified in the v0→v1 review were resolved in v1.0.0. A subsequent pass (v1.1.0) addressed additional gaps:
+cross-field and async validation, animation easing and `then` chaining, semantic roles in A11Y, analytics deduplication
+and consent, unified `on event:` syntax, `screen.view` / `screen.first_view` lifecycle vocabulary, `initial:` state
+declaration, `fallback:` for feature flags, and expanded component directives (`autocomplete`, `error:`, `test_id:`,
+`min/max/step`, `checked_when`, etc.).
 
-SSDL is intentionally extensible. Teams should document additions in a project-level `SSDL_EXTENSIONS.md` covering custom token names, component taxonomy additions, project-specific lint rules, and platform-specific directive overrides.
+SSDL is intentionally extensible. Teams should document additions in a project-level `SSDL_EXTENSIONS.md` covering
+custom token names, component taxonomy additions, project-specific lint rules, and platform-specific directive
+overrides.
 
 ---
 
@@ -6036,7 +6204,8 @@ SSDL is intentionally extensible. Teams should document additions in a project-l
 5. Add `VALIDATION` (including cross-field and async rules), `BUSINESS_RULES`, `API`, `ERRORS`, and `NAVIGATION`.
 6. Add `ANIMATION` with `reduced_motion` alternatives.
 7. Add `ANALYTICS` (with `privacy` and `consent` blocks) and `A11Y` (including `roles`).
-8. Write `ACCEPTANCE` criteria covering happy path, validations, errors, navigation, re-view behavior, and accessibility.
+8. Write `ACCEPTANCE` criteria covering happy path, validations, errors, navigation, re-view behavior, and
+   accessibility.
 9. Run the completeness checklist (§50).
 10. Resolve `OPEN_QUESTIONS` or mark remaining ones with `blocks:` and `owner:`.
 11. Mark `META.status: ready`.
@@ -6244,7 +6413,9 @@ ACCEPTANCE {
 
 ## 55. Spec-to-implementation traceability
 
-SSDL assigns stable IDs to business rules (`BR-xx`), validation rules (`VAL-xx`), error cases (`ERR-xx`), and acceptance criteria (`AC-xx`). Teams should carry these IDs into implementation to make the connection between spec and code auditable.
+SSDL assigns stable IDs to business rules (`BR-xx`), validation rules (`VAL-xx`), error cases (`ERR-xx`), and acceptance
+criteria (`AC-xx`). Teams should carry these IDs into implementation to make the connection between spec and code
+auditable.
 
 ### 55.1 Recommended traceability patterns
 
@@ -6260,7 +6431,7 @@ if let redirectTo = state.redirectTo {
 ```typescript
 // VAL-02: email format validation
 if (!isValidEmail(email.trim())) {
-  setError('email', copy.login.error.invalid_email)
+    setError('email', copy.login.error.invalid_email)
 }
 ```
 
@@ -6268,8 +6439,8 @@ if (!isValidEmail(email.trim())) {
 
 ```typescript
 describe('AC-07: successful login stores tokens and navigates', () => {
-  it('stores auth_token and refresh_token in secure storage', ...)
-  it('navigates to Home when no redirect_to param', ...)
+    it('stores auth_token and refresh_token in secure storage', ...)
+    it('navigates to Home when no redirect_to param', ...)
 })
 ```
 
@@ -6289,7 +6460,9 @@ feat(login): implement BR-03 redirect-after-login and VAL-01/02 email validation
 
 ## 56. Closing recommendation
 
-Use SSDL as a shared contract. Keep visual design details in your design tool, but use SSDL to make the behavior, data, layout intent, state transitions, lifecycle, permissions, animations, edge cases, analytics, accessibility, and QA expectations explicit.
+Use SSDL as a shared contract. Keep visual design details in your design tool, but use SSDL to make the behavior, data,
+layout intent, state transitions, lifecycle, permissions, animations, edge cases, analytics, accessibility, and QA
+expectations explicit.
 
 For most production mobile screens, the best balance is:
 
@@ -6333,10 +6506,12 @@ Key additions in v1.1.0:
 - `A11Y.roles` block — semantic role overrides with inferred defaults from component type
 - Analytics `dedup:` field and `privacy.consent:` field with vocabulary and LINT-028
 - `fallback:` field in `FEATURE_FLAGS` — separate from `default:`, covers flag evaluation failure
-- Expanded component directives: `label:`, `placeholder:`, `helper_text:`, `error:`, `value:`, `min:`, `max:`, `step:`, `autocomplete:`, `autocapitalize:`, `checked_when:`, `selected_when:`, `disabled_when:`, `test_id:`
+- Expanded component directives: `label:`, `placeholder:`, `helper_text:`, `error:`, `value:`, `min:`, `max:`, `step:`,
+  `autocomplete:`, `autocapitalize:`, `checked_when:`, `selected_when:`, `disabled_when:`, `test_id:`
 - §48.9 `autocomplete:` vocabulary — full credential/autofill type list
 - §55 spec-to-implementation traceability — patterns for source code, tests, and PR descriptions
-- Derived field rules: circular dependency prohibition, topological evaluation order, state-as-Boolean pattern (`$is_loading ==> @loading`)
+- Derived field rules: circular dependency prohibition, topological evaluation order, state-as-Boolean pattern (
+  `$is_loading ==> @loading`)
 - `ACTORS.secondary` removed; `primary` / `systems` fields documented with definition table
 - Error category descriptions added; `timeout` category added
 - 7 new lint rules (LINT-026 through LINT-032)
@@ -6346,26 +6521,39 @@ Key additions in v1.2.0:
 - 53 new component types across §16.1–16.5 — content, input, action, feedback, layout
 - §16a: per-component directive tables, SSDL examples, A11Y default roles
 - §17 grammar: 40+ component-specific directive productions
-- §48.11–48.27: vocabulary for map zoom, scanner formats, status values, popover placement, step styles, color modes, tag/rating styles, table columns, progress styles, aspect ratios, QR EC levels, trend directions, selection modes, orientation, location result types
+- §48.11–48.27: vocabulary for map zoom, scanner formats, status values, popover placement, step styles, color modes,
+  tag/rating styles, table columns, progress styles, aspect ratios, QR EC levels, trend directions, selection modes,
+  orientation, location result types
 - LINT-033–046
 
 Key additions in v1.3.0:
 
-- **Merges:** `ConfirmDialog` + `DialogBox` → `Dialog` (single type, `cancel_label:` optional); `EmptyState` + `ErrorState` → `EmptyState { type: }` (§48.28 EmptyState types); `Carousel` + `Pager` → `Carousel { fill: true }` (unified event `on slide_change:`)
-- **Demotions:** `PullRefreshIndicator` → `PullToRefresh { custom_indicator: }`; `WrapStack` → `HStack { wrap: true, row_gap: }`; `DragHandle` → convention pattern; `Masonry` → `Grid { masonry: true }`
+- **Merges:** `ConfirmDialog` + `DialogBox` → `Dialog` (single type, `cancel_label:` optional); `EmptyState` +
+  `ErrorState` → `EmptyState { type: }` (§48.28 EmptyState types); `Carousel` + `Pager` → `Carousel { fill: true }` (
+  unified event `on slide_change:`)
+- **Demotions:** `PullRefreshIndicator` → `PullToRefresh { custom_indicator: }`; `WrapStack` →
+  `HStack { wrap: true, row_gap: }`; `DragHandle` → convention pattern; `Masonry` → `Grid { masonry: true }`
 - **New child component types:** `SpeedDialItem`, `ContextMenuItem` — replaces inline object array pattern
-- **Naming fixes:** `Tag.text:` (was `label:`); `Stat.subtitle:` (was `label:`); `EmptyState.description:` (was `body:`); action item `text:` (was `label:`); `RichTextEditor.on change:` (was `on content_change:`)
-- **Example quality:** examples no longer show directives at default values; default-values rule documented in §16a intro
+- **Naming fixes:** `Tag.text:` (was `label:`); `Stat.subtitle:` (was `label:`); `EmptyState.description:` (was
+  `body:`); action item `text:` (was `label:`); `RichTextEditor.on change:` (was `on content_change:`)
+- **Example quality:** examples no longer show directives at default values; default-values rule documented in §16a
+  intro
 
 Key additions in v1.4.0:
 
-- **§4a Import and Include** — full import system: named imports, namespace imports, `as` aliasing, `at v<n>` version pinning, relative and `@alias` paths, transitive dependency rules, conflict resolution (local wins; later import wins), `include` for inlining shared section content with before/after ordering semantics
-- **§4b Fragment file format** — `FRAGMENT name v<n>` header, `FRAGMENT_META` changelog block, explicit `export` declarations, re-export barrel pattern, fragment-importing-fragment support
+- **§4a Import and Include** — full import system: named imports, namespace imports, `as` aliasing, `at v<n>` version
+  pinning, relative and `@alias` paths, transitive dependency rules, conflict resolution (local wins; later import
+  wins), `include` for inlining shared section content with before/after ordering semantics
+- **§4b Fragment file format** — `FRAGMENT name v<n>` header, `FRAGMENT_META` changelog block, explicit `export`
+  declarations, re-export barrel pattern, fragment-importing-fragment support
 - **`ssdl.config.json`** — `@alias` resolution configuration at project root
 - **MODEL field set imports** — `use $field_set` keyword expands imported field sets in-place
 - **§3 symbols** — `import`, `from`, `at`, `as`, `include`, `export`, `FRAGMENT`, `FRAGMENT_META`, `@alias`
 - **§4 file structure** — import declarations added to canonical file order
-- **§5 grammar** — `Document`, `ImportDecl`, `ImportItems`, `IncludeDirective`, `FragmentDocument`, `FragmentDecl`, `ExportDecl` productions
+- **§5 grammar** — `Document`, `ImportDecl`, `ImportItems`, `IncludeDirective`, `FragmentDocument`, `FragmentDecl`,
+  `ExportDecl` productions
 - **§50.0 checklist** — new imports section
-- **Formal file extension** — adopted `.ssdl` as the single formal file extension for all SSDL source files (screen specs and fragments), replacing the dual `.ssdl.md` convention still present in naming convention examples
-- **LINT-047–053** — circular imports, path resolution, same-ID conflict, non-exported item import, local shadows import, include ordering, unused imports
+- **Formal file extension** — adopted `.ssdl` as the single formal file extension for all SSDL source files (screen
+  specs and fragments), replacing the dual `.ssdl.md` convention still present in naming convention examples
+- **LINT-047–053** — circular imports, path resolution, same-ID conflict, non-exported item import, local shadows
+  import, include ordering, unused imports
