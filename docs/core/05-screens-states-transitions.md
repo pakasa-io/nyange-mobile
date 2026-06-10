@@ -409,6 +409,12 @@ Persistent NavBar component for users with grants on >1 outlet. Replaces screen 
 - **Populated:** Task cards with outlet, order reference, creation time. "Assign" or "Pickup" button.
 - **OUTLET_NOT_ACTIVE:** Banner warning.
 
+## My Tasks — In-Progress (Screen #15b)
+- **@loading:** Skeleton list with placeholder stat cards in header.
+- **@empty:** "No active tasks. Visit the Task Queue to pick up deliveries."
+- **@populated:** Task cards for ASSIGNED and PICKED_UP tasks. Header shows three aggregate stats: task summary ("X tasks — Y assigned, Z in progress"), cash collected total from COMPLETED deliveries, empties collected total from COMPLETED deliveries. Stats derived client-side from `GET /delivery/tasks/my` response.
+- **@error:** Inline error banner with retry.
+
 ## Task Detail
 - **@ready_for_pickup:** Self-Assign CTA visible. Order summary visible. Delivery address redacted. Back navigation enabled.
 - **@assigned:** Pick Up CTA visible. Full delivery address shown. Hardware back disabled (prevents accidental task abandonment).
@@ -712,3 +718,14 @@ Persistent NavBar component for users with grants on >1 outlet. Replaces screen 
 | `@error` → `@reconciling` | tap Retry |
 | `@empty` | (terminal, read-only) |
 | `@success` | (terminal, auto-dismiss after 3s) |
+
+## My Tasks — In-Progress (Screen #15b) — UI State Transitions
+
+| Transition | Trigger |
+|---|---|
+| `@loading` → `@populated` | `GET /delivery/tasks/my` success, tasks.length > 0 |
+| `@loading` → `@empty` | `GET /delivery/tasks/my` success, tasks.length == 0 |
+| `@loading` → `@error` | `GET /delivery/tasks/my` failure |
+| `@populated` → `@loading` | pull-to-refresh or app foreground |
+| `@empty` → `@loading` | pull-to-refresh or navigate to Task Queue and back |
+| `@error` → `@loading` | tap Retry |

@@ -11,7 +11,7 @@
 |---|---|---|---|
 | R1 | ~~**HIGH**~~ ✅ RESOLVED | Delivery address visibility contradiction (ASSIGNED vs PICKED_UP) — resolved with Option A: address visible from ASSIGNED. Moved `orders.read` grant from pickup-order.yml to assign-delivery-task.yml. Updated §9 and address access note in 05. | 02, 05, fulfill/workflows |
 | R2 | ~~**HIGH**~~ ✅ RESOLVED | Screen ownership table expanded to all 52 screens | 05 |
-| R3 | **HIGH** | Screen #15b (My Tasks) orphaned — no ownership, UI state, or nav map entry | 05 |
+| R3 | ~~**HIGH**~~ ✅ RESOLVED | Screen #15b now has ownership row (R2), §11 UI state entry, and §12 state transitions | 05 |
 | R4 | **HIGH** | Staff Onboarding/Offboard (#49, #50) missing from ownership table and navigation | 05 |
 | R5 | **HIGH** | Screen #15b aggregate stats depend on undocumented API response shape | 05, 03 |
 | R6 | **MEDIUM** | Reconcile Empty Returns actor: grants vs ownership table mismatch | 02, 05 |
