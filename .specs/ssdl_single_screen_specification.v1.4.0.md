@@ -310,6 +310,8 @@ import copy.errors from "@shared/copy.ssdl" at v1
 import { LoginAPI } as Auth, { LogoutAPI } as Deauth from "@shared/apis/auth.ssdl" at v1
 ```
 
+**Braced and unbraced COPY imports are equivalent.** The braced form `import { copy.common, copy.errors } from "..."` and the unbraced form `import copy.common from "..."` both import COPY namespaces and produce the same result. The unbraced form is shorthand for a single namespace; use the braced form to import multiple namespaces from the same fragment, or to mix COPY namespaces with non-COPY items in one statement.
+
 ---
 
 ### 4a.2 What can be imported
@@ -903,7 +905,7 @@ MODEL {
   $password!: String := ""
   $remember_me: Boolean := false
   $error_msg?: String
-  $is_loading: Boolean := false
+  $is_loading ==> @loading                          // derived from state; see §12.1
 
   $email_valid ==> matchesEmail(trim($email))
   $password_valid ==> length($password) >= 8
@@ -3921,7 +3923,7 @@ ACTIONS {
       return
 
     set @loading
-    $is_loading := true
+    // $is_loading is derived from @loading — no manual assignment needed
     $error_msg := null
 
     emit login_submitted {
@@ -3934,7 +3936,7 @@ ACTIONS {
       password: $password
     })
 
-    $is_loading := false
+    // @loading is cleared by state transitions below (set @success / @error)
 
     match response.status:
       200 => handleLoginSuccess(response)
