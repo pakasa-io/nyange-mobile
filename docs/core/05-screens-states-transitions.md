@@ -68,7 +68,7 @@
 | View in-progress tasks (ASSIGNED/PICKED_UP) | My Tasks tab (`GET /delivery/tasks/my`) |
 | View ready task queue | Task Queue tab (`GET /delivery/ready-orders`) |
 | Read task detail | Task item tap |
-| Read order detail incl. full address (PICKED_UP only) | Task detail → View Order (`GET /orders/{id}` — auto-granted at pickup) |
+| Read order detail incl. full address (from ASSIGNED onward) | Task detail → View Order (`GET /orders/{id}` — auto-granted at assignment) |
 | Self-assign task | Task detail → Assign |
 | Pick up order | Task detail → Confirm Pickup |
 | Complete delivery | Delivery task (PICKED_UP) → Complete |
@@ -78,7 +78,7 @@
 | Register FCM token | Automatic on login |
 | View own notifications | Notifications tab |
 
-**Address access:** The full delivery address on `GET /orders/{id}` is accessible after pickup. The pickup workflow auto-grants `orders.read` on `Order::<order_id>` to the assigned agent — no separate operational grant required.
+**Address access:** The full delivery address on `GET /orders/{id}` is accessible from assignment onward. The assign workflow auto-grants `orders.read` on `Order::<order_id>` to the assigned agent — no separate operational grant required.
 
 **First-run behavior:** If no DeliveryScope grants: insufficient-permissions banner. If granted: Task Queue tab with empty state: "No tasks assigned. Check back or contact your outlet."
 

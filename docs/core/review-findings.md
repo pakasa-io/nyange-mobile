@@ -9,7 +9,7 @@
 
 | # | Severity | Finding | Files |
 |---|---|---|---|
-| R1 | **HIGH** | Delivery address visibility contradiction (ASSIGNED vs PICKED_UP) | 02, 05 |
+| R1 | ~~**HIGH**~~ ✅ RESOLVED | Delivery address visibility contradiction (ASSIGNED vs PICKED_UP) — resolved with Option A: address visible from ASSIGNED. Moved `orders.read` grant from pickup-order.yml to assign-delivery-task.yml. Updated §9 and address access note in 05. | 02, 05, fulfill/workflows |
 | R2 | **HIGH** | Screen ownership table missing 30+ screens | 05 |
 | R3 | **HIGH** | Screen #15b (My Tasks) orphaned — no ownership, UI state, or nav map entry | 05 |
 | R4 | **HIGH** | Staff Onboarding/Offboard (#49, #50) missing from ownership table and navigation | 05 |
