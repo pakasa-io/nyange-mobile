@@ -1,6 +1,6 @@
 # SSDL: Single-Screen Specification Definition Language
 
-**Version:** 1.3.0
+**Version:** 1.4.0
 **Artifact type:** Markdown specification
 **Purpose:** Define a compact, expressive, text-first format for specifying a single mobile app screen, including UI/UX, layout hints, component nesting, business logic, state behavior, lifecycle, permissions, animations, navigation, data/API contracts, analytics, accessibility, errors, and acceptance criteria.
 
@@ -114,6 +114,15 @@ screen.onboarding.choose-plan.ssdl.md
 | `VAL-xx` | Validation rule ID | `VAL-02` |
 | `ERR-xx` | Error case ID | `ERR-401` |
 | `AC-xx` | Acceptance criterion ID | `AC-05` |
+| `import` | Import named items from a fragment file | `import { copy.common } from "@shared/copy.ssdl"` |
+| `from` | Source path in an import declaration | `from "@shared/nav.ssdl"` |
+| `at` | Version pin on an import | `from "@shared/nav.ssdl" at v2` |
+| `as` | Rename an imported item | `import { LoginAPI } as Auth from ...` |
+| `include` | Inline-embed section content from a fragment | `include "@standards/a11y.ssdl"` |
+| `export` | Mark a fragment item as publicly importable | `export #app_nav` |
+| `FRAGMENT` | Fragment file header declaration | `FRAGMENT navigation v1` |
+| `FRAGMENT_META` | Changelog and metadata for a fragment file | `FRAGMENT_META { changelog: { ... } }` |
+| `@alias` | Project-root path alias (configured in ssdl.config.json) | `@shared/nav.ssdl` |
 
 
 ## 3.1 DDL alias layer and compact shorthand mapping
@@ -210,6 +219,12 @@ A complete SSDL file should use this order unless a team standard says otherwise
 ```ssdl
 SCREEN <ScreenName> v<version>
 
+// Import declarations — placed immediately after SCREEN, before any sections
+import { #app_nav, #app_tab_bar } from "@shared/navigation.ssdl" at v2
+import { copy.common, copy.errors } from "@shared/copy.ssdl" at v1
+import { ERR-NETWORK, ERR-TIMEOUT } from "@shared/errors.ssdl" at v1
+import { handleNetworkError } from "@shared/actions.ssdl" at v1
+
 META { ... }
 FEATURE_FLAGS { ... }
 PURPOSE { ... }
@@ -243,10 +258,423 @@ OPEN_QUESTIONS { ... }
 Only `SCREEN`, `ROUTE`, `MODEL`, `UI`, `STATES`, `FLOW`, and `ACCEPTANCE` are mandatory for every production screen. Other sections may be omitted for very simple screens, but the recommended production default is to include all sections, even if some are short.
 
 **Section placement rationale:**
+- `import` declarations immediately after `SCREEN` — shared dependencies are visible before any sections reference them.
 - `FEATURE_FLAGS` immediately after `META` — flags affect the entire screen scope and should be visible early.
 - `PERMISSIONS` after `ROUTE` — OS access is a routing-level concern.
 - `LIFECYCLE` after `STATES` — lifecycle events drive state transitions.
 - `ANIMATION` after `LIFECYCLE` — motion is tied to state/lifecycle changes.
+
+---
+
+## 4a. Import and Include
+
+SSDL supports importing named items from shared fragment files and inlining shared section content. This eliminates duplication of common components, copy, error handlers, API contracts, and accessibility standards across many screen specs.
+
+---
+
+### 4a.1 Import declarations
+
+`import` declarations appear immediately after the `SCREEN` declaration and before any sections. They load named definitions from a fragment file into the importing screen's namespace.
+
+```ssdl
+SCREEN OrderDetail v1
+
+// Named imports — specific items
+import { #app_nav, #app_tab_bar } from "@shared/navigation.ssdl" at v2
+import { copy.common, copy.errors } from "@shared/copy.ssdl" at v1
+import { ERR-NETWORK, ERR-TIMEOUT, ERR-500 } from "@shared/errors.ssdl" at v1
+import { LoginAPI } from "@shared/apis/auth.ssdl" at v1
+import { handleNetworkError, retryWithBackoff } from "@shared/actions.ssdl" at v1
+import { VAL-email, VAL-phone } from "@shared/validators.ssdl" at v1
+
+META { ... }
+```
+
+**Import syntax forms:**
+
+```ssdl
+// Named import — one or more specific items
+import { ItemA, ItemB } from "path/to/fragment.ssdl"
+
+// Named import with version pin
+import { ItemA } from "path/to/fragment.ssdl" at v2
+
+// Named import with alias — rename on import
+import { ItemA } as MyAlias from "path/to/fragment.ssdl" at v1
+
+// Namespace import — all items under a COPY prefix
+import copy.common from "@shared/copy.ssdl" at v1
+import copy.errors from "@shared/copy.ssdl" at v1
+
+// Multi-alias import
+import { LoginAPI } as Auth, { LogoutAPI } as Deauth from "@shared/apis/auth.ssdl" at v1
+```
+
+---
+
+### 4a.2 What can be imported
+
+| Importable from fragment | Examples |
+|---|---|
+| UI component definitions | `#app_nav`, `#app_tab_bar`, `#product_card` |
+| COPY namespaces or keys | `copy.common`, `copy.common.error.network` |
+| API contracts | `LoginAPI`, `OrdersAPI` |
+| ERRORS entries | `ERR-NETWORK`, `ERR-TIMEOUT`, `ERR-500` |
+| ACTIONS functions | `handleNetworkError`, `retryWithBackoff` |
+| VALIDATION rules | `VAL-email`, `VAL-phone` |
+| MODEL field sets | `$auth_fields`, `$pagination_fields` |
+
+**Not importable** (too screen-specific): `SCREEN`, `META`, `STATES`, `STATE_TRANSITIONS`, `FLOW`, `LIFECYCLE`, `ACCEPTANCE`, `PURPOSE`, `SCOPE`.
+
+---
+
+### 4a.3 Path resolution
+
+SSDL supports two path forms:
+
+**Relative paths** — always valid, no tooling required:
+```ssdl
+import { #app_nav } from "../shared/navigation.ssdl"
+import { copy.common } from "./copy/common.ssdl"
+```
+
+**`@alias` paths** — project-root shorthand configured in `ssdl.config.json`:
+```ssdl
+import { #app_nav } from "@shared/navigation.ssdl"
+import { copy.common } from "@copy/common.ssdl"
+```
+
+**`ssdl.config.json`** — place at the project root (alongside your `.specs/` directory):
+
+```json
+{
+  "version": "1",
+  "aliases": {
+    "@shared":    "./specs/shared",
+    "@copy":      "./specs/shared/copy",
+    "@standards": "./specs/standards",
+    "@apis":      "./specs/shared/apis"
+  }
+}
+```
+
+If no `ssdl.config.json` exists, `@` aliases are treated as unresolvable (LINT-048 error).
+
+---
+
+### 4a.4 Version pinning
+
+Append `at v<n>` to pin the import to a declared fragment version:
+
+```ssdl
+import { copy.common } from "@shared/copy.ssdl" at v2
+```
+
+**Rules:**
+- Version must match a version declared in the fragment's `FRAGMENT_META.changelog`.
+- When the fragment releases a new version, importing screens receive a LINT warning until they update their pin or explicitly re-confirm the current pin.
+- Omitting `at` is allowed but triggers a LINT warning in production-ready specs (status: ready) — unpinned imports are a maintenance risk.
+
+---
+
+### 4a.5 Aliasing
+
+Use `as` to rename an imported item in the importing screen's namespace:
+
+```ssdl
+// Avoid a name collision
+import { ERR-NETWORK } as ERR-NET from "@shared/errors.ssdl" at v1
+
+// Use a generic API under a screen-specific name
+import { GenericAuthAPI } as LoginAPI from "@shared/apis.ssdl" at v1
+```
+
+Aliased names must not conflict with other local or imported names (LINT-049).
+
+---
+
+### 4a.6 Conflict resolution
+
+| Situation | Resolution |
+|---|---|
+| Import vs local declaration of same ID | **Local wins.** The imported item is the fallback; the local definition overrides it. LINT-051 warns that the import is being shadowed — confirm it's intentional. |
+| Two imports declaring the same ID | **Later import wins.** LINT-049 warns on the conflict — use `as` to resolve cleanly. |
+| Import vs `include` of same key | **Local `include` wins if it appears after;** import wins if `include` appears before. See §4a.8 for ordering. |
+
+---
+
+### 4a.7 Importing UI components — import ≠ usage
+
+Importing a component definition does **not** place it in the screen's layout tree. After importing, you must still reference the component explicitly in `children:` or via `in:`.
+
+```ssdl
+import { #app_nav } from "@shared/navigation.ssdl" at v2
+
+UI {
+  #screen: SafeArea {
+    children: [#app_nav, #content]   // explicit reference required
+  }
+  // No need to re-declare #app_nav — its definition comes from the import
+}
+```
+
+You may override imported component directives by re-declaring the component locally:
+
+```ssdl
+// Override just the title of the imported nav bar
+#app_nav: NavBar {
+  title: copy.orders.screen_title   // local override; all other directives from the import
+}
+```
+
+---
+
+### 4a.8 `include` — inline section content
+
+`include` embeds the full content of a named section from a fragment file directly into the importing screen's corresponding section. Use it for shared standards and defaults that should apply verbatim.
+
+```ssdl
+A11Y {
+  include "@standards/mobile_a11y.ssdl"   // inlines touch_targets:, contrast:, reduced_motion:
+
+  // Screen-specific additions after include
+  screen_title: "Order Detail"
+  focus_order: [#order_header, #items_list, #checkout_btn]
+}
+
+ANALYTICS {
+  order_viewed { trigger: screen.first_view }
+
+  privacy {
+    include "@standards/gdpr_privacy.ssdl"   // inlines consent: required_before_fire, never_send: [...]
+    user_id: allowed_after_auth              // screen-specific addition
+  }
+}
+
+ERRORS {
+  include "@shared/common_errors.ssdl"   // inlines ERR-NETWORK, ERR-TIMEOUT, ERR-500
+  ERR-404 {                              // screen-specific addition
+    when: OrdersAPI.get returns 404
+    ui: show #load_error with type: not_found
+    recovery: user navigates back
+  }
+}
+```
+
+**Ordering rule:** declarations that appear **after** `include` override included values. Declarations that appear **before** `include` are overridden by it. When in doubt, place `include` first and local overrides after.
+
+```ssdl
+A11Y {
+  contrast: wcag_aaa                    // declared BEFORE include — will be overridden
+  include "@standards/mobile_a11y.ssdl" // declares contrast: wcag_aa — wins over the above
+  screen_title: "Orders"                // declared AFTER include — local value wins
+}
+```
+
+LINT-052 warns when a pre-include declaration is silently overridden.
+
+---
+
+### 4a.9 Transitive dependencies
+
+When a fragment imports from another fragment, those transitive imports are **resolved automatically** (so no missing-dependency errors), but they are **not visible** in the importing screen unless explicitly re-imported.
+
+```
+Screen A
+  imports #app_nav from fragment/nav.ssdl
+    fragment/nav.ssdl imports #back_btn from fragment/buttons.ssdl
+
+// Screen A can use #app_nav (direct import)
+// Screen A CANNOT use #back_btn directly — it must add its own import if needed
+```
+
+---
+
+### 4a.10 Importable MODEL field sets
+
+A fragment may export a named set of MODEL fields that a screen can import as a group:
+
+```ssdl
+// In @shared/model_fragments.ssdl
+export $auth_fields := {
+  $is_authenticated: Boolean := false
+  $auth_token?: Token
+  $user_id?: ID
+}
+
+// In a screen
+import { $auth_fields } from "@shared/model_fragments.ssdl" at v1
+
+MODEL {
+  use $auth_fields             // expands all fields from the set into this MODEL
+  $email!: Email := ""         // screen-specific additions
+}
+```
+
+The `use` keyword inside `MODEL` expands an imported field set in-place.
+
+---
+
+## 4b. Fragment file format
+
+Fragment files contain shared, reusable SSDL definitions. They are not screen specs — they have no `SCREEN` declaration, no `META`, no `ACCEPTANCE`. They are identified by a `FRAGMENT` header.
+
+**File naming convention:**
+
+```txt
+<category>.<name>.fragment.ssdl.md
+```
+
+Examples:
+
+```txt
+shared.navigation.fragment.ssdl.md
+shared.copy.common.fragment.ssdl.md
+shared.errors.common.fragment.ssdl.md
+standards.mobile_a11y.fragment.ssdl.md
+apis.auth.fragment.ssdl.md
+```
+
+---
+
+### 4b.1 Fragment header
+
+Every fragment file starts with a `FRAGMENT` declaration and a `FRAGMENT_META` block:
+
+```ssdl
+FRAGMENT navigation v2
+
+FRAGMENT_META {
+  owner: Platform/Design System Team
+  last_updated: 2026-06-09
+  changelog: {
+    v2: "Add #app_tab_bar; rename #legacy_nav → #app_nav"
+    v1: "Initial shared navigation components"
+  }
+}
+```
+
+The `FRAGMENT` version is what importing screens reference with `at v<n>`.
+
+---
+
+### 4b.2 Allowed sections in a fragment
+
+| Allowed | Not allowed |
+|---|---|
+| `UI` (component definitions) | `SCREEN` |
+| `COPY` | `META` |
+| `API` | `STATES` / `STATE_TRANSITIONS` |
+| `ERRORS` | `FLOW` |
+| `ACTIONS` | `LIFECYCLE` |
+| `VALIDATION` | `ACCEPTANCE` |
+| `MODEL` (field set exports) | `PURPOSE` / `SCOPE` |
+| `A11Y` (standards blocks) | `ROUTE` / `NAVIGATION` |
+| `ANALYTICS` (privacy blocks) | `FEATURE_FLAGS` |
+
+---
+
+### 4b.3 Export declarations
+
+By default, everything in a fragment is importable. To restrict the public surface, add explicit `export` declarations — once any `export` appears, only exported items are importable.
+
+```ssdl
+FRAGMENT navigation v2
+
+FRAGMENT_META { ... }
+
+export #app_nav
+export #app_tab_bar
+// #nav_back_btn is private — used internally, not importable by consuming screens
+
+UI {
+  #app_nav: NavBar { ... }
+  #app_tab_bar: TabBar { ... }
+  #nav_back_btn: IconBtn { ... }   // internal helper
+}
+```
+
+LINT-050: importing a non-exported item from a fragment with explicit exports is an error.
+
+---
+
+### 4b.4 Re-export (barrel fragments)
+
+A fragment may re-export items from other fragments to create a single import point for a design system:
+
+```ssdl
+FRAGMENT design_system v3
+
+FRAGMENT_META {
+  owner: Platform Team
+  changelog: { v3: "Add copy.errors namespace", v2: "...", v1: "..." }
+}
+
+import { #app_nav, #app_tab_bar } from "./navigation.fragment.ssdl.md" at v2
+import { copy.common, copy.errors } from "./copy.fragment.ssdl.md" at v1
+import { ERR-NETWORK, ERR-TIMEOUT, ERR-500 } from "./errors.fragment.ssdl.md" at v1
+
+// Re-export everything for consumers
+export #app_nav
+export #app_tab_bar
+export copy.common
+export copy.errors
+export ERR-NETWORK
+export ERR-TIMEOUT
+export ERR-500
+```
+
+Consuming screens then import from one place:
+
+```ssdl
+import { #app_nav, copy.common, ERR-NETWORK } from "@shared/design_system.ssdl" at v3
+```
+
+---
+
+### 4b.5 Fragments importing fragments
+
+Fragments may import from other fragments using the same syntax as screens. The same transitive dependency and circular import rules apply — the full import graph across all fragment and screen files must be acyclic (LINT-047).
+
+---
+
+### 4b.6 Fragment file example
+
+```ssdl
+FRAGMENT common_errors v1
+
+FRAGMENT_META {
+  owner: Platform/API Team
+  last_updated: 2026-06-09
+  changelog: {
+    v1: "Initial common error handlers — network, timeout, server"
+  }
+}
+
+export ERR-NETWORK
+export ERR-TIMEOUT
+export ERR-500
+
+ERRORS {
+  ERR-NETWORK {
+    when: network unavailable
+    ui: show #error_banner with copy.common.error.network
+    recovery: retry after network returns
+  }
+
+  ERR-TIMEOUT {
+    when: request exceeded timeout_ms threshold
+    ui: show #error_banner with copy.common.error.generic
+    recovery: user retries
+  }
+
+  ERR-500 {
+    when: API returns 5xx
+    ui: show #error_banner with copy.common.error.generic
+    recovery: user retries; do not auto-retry in auth context
+  }
+}
+```
 
 ---
 
@@ -255,18 +683,38 @@ Only `SCREEN`, `ROUTE`, `MODEL`, `UI`, `STATES`, `FLOW`, and `ACCEPTANCE` are ma
 This is a practical grammar, not a formal compiler grammar. It defines how the notation should be written and interpreted.
 
 ```ssdl
-Document        := ScreenDecl Section+
+// --- Screen document ---
+
+Document        := ScreenDecl ImportDecl* Section+
 ScreenDecl      := "SCREEN" ScreenName ["extends" ScreenName "v" Version] "v" Version
+ImportDecl      := "import" ImportItems "from" Path ["at" "v" Version]
+ImportItems     := "{" ImportItem ("," ImportItem)* "}"
+                 | CopyNamespace                       // e.g. copy.common
+ImportItem      := (ComponentId | Identifier | CopyKey) ["as" Identifier]
+Path            := QuotedString                        // relative path or @alias path
+CopyNamespace   := "copy" "." Identifier+             // e.g. copy.common, copy.errors
+IncludeDirective := "include" Path                     // used inside a section block
 Section         := META | FEATURE_FLAGS | PURPOSE | SCOPE | ROUTE | PERMISSIONS
                  | ACTORS | ENTRY | EXIT | MODEL | DATA | COPY | UI | STATES
                  | LIFECYCLE | ANIMATION | VALIDATION | VALIDATION_UI
                  | BUSINESS_RULES | ACTIONS | FLOW | API | NAVIGATION | ANALYTICS
                  | A11Y | ERRORS | ACCEPTANCE | OPEN_QUESTIONS | OVERRIDE
 
+// --- Fragment document ---
+
+FragmentDocument  := FragmentDecl ExportDecl* ImportDecl* FragmentSection+
+FragmentDecl      := "FRAGMENT" FragmentName "v" Version
+FragmentSection   := FRAGMENT_META | UI | COPY | API | ERRORS | ACTIONS
+                   | VALIDATION | MODEL | A11Y | ANALYTICS
+ExportDecl        := "export" (ComponentId | Identifier | CopyNamespace)
+
+// --- Shared terminals ---
+
 Identifier      := letter (letter | digit | "_" | "-")*
 ComponentId     := "#" Identifier
 FieldId         := "$" Identifier
 StateId         := "@" Identifier
+CopyKey         := "copy" "." (Identifier ".")* Identifier
 RuleId          := ("BR" | "VAL" | "ERR" | "AC") "-" digit+
 Condition       := expression returning Boolean
 Effect          := assignment | uiEffect | navigation | actionCall | eventEmit
@@ -4156,6 +4604,7 @@ META {
   status: ready
   last_updated: 2026-05-31
   changelog: {
+    v1.4.0: "Add import/include system: §4a Import and Include syntax, §4b Fragment file format. import/from/at/as/include/export/FRAGMENT keywords. Named, namespace, and aliased imports. Version pinning with at v<n>. @alias paths via ssdl.config.json. include for inlining shared section content with ordering semantics. Fragment files: FRAGMENT header, FRAGMENT_META changelog, export declarations, re-export barrel pattern. MODEL field set imports with use keyword. LINT-047–053."
     v1.3.0: "Simplification pass: merge ConfirmDialog+DialogBox→Dialog; merge EmptyState+ErrorState→EmptyState{type:}; merge Carousel+Pager→Carousel{fill:true}; demote PullRefreshIndicator→PullToRefresh{custom_indicator:}, WrapStack→HStack{wrap:true}, DragHandle→convention, Masonry→Grid{masonry:true}; add SpeedDialItem+ContextMenuItem child components replacing inline arrays; fix Tag.text:, Stat.subtitle:, EmptyState.description:, RichTextEditor.on change:; remove default values from examples; add §48.28 EmptyState types."
     v1.2.0: "Add 53 new component types across §16 and §16a — content (Tag, Rating, NumberBadge, StatusIndicator, Thumbnail, PriceTag, Stat, QRCode, Lottie, MapView, DragHandle), input (OTPInput, PhoneInput, TagInput, QuantityInput, LocationInput, TimePicker, DateTimePicker, ColorPicker, RichTextEditor, Scanner, SegmentedControl, ToggleGroup), action (SpeedDial, ContextMenu), feedback (ActionSheet, EmptyState, ErrorState, Popover, ConfirmDialog, DialogBox, StepIndicator, LoadingOverlay, NetworkBanner, InlineLoader, PullRefreshIndicator), layout (NavBar, TabBar, TabItem, Drawer, DrawerItem, StickyHeader, Carousel, Pager, Masonry, SectionList, Table, SearchBar, Accordion, Collapsible, WrapStack, FormGroup, PullToRefresh). Progress gains style: linear/circular. Component directives in §16a. Vocabulary §48.11-48.23. LINT-033-041."
     v1.1.0: "Unified on event: syntax, screen.view lifecycle vocabulary, cross-field and async validation, animation easing and chaining, A11Y roles, analytics dedup/consent, expanded input directives, initial: state declaration, feature flag fallback:, traceability guidance"
@@ -5375,6 +5824,15 @@ Use these rules when the spec contains overlapping directives.
 
 Use this before marking a screen spec `ready`.
 
+### 50.0 Imports
+
+- [ ] All `import` declarations include `at v<n>` version pins.
+- [ ] Every `@alias` path is defined in `ssdl.config.json`.
+- [ ] No circular import dependencies (LINT-047).
+- [ ] All imported items are referenced somewhere in the spec body (LINT-053).
+- [ ] No two imports conflict on the same ID (LINT-049).
+- [ ] `include` directives appear before screen-specific overrides in their section (LINT-052).
+
 ### 50.1 Identity and scope
 
 - [ ] Screen has a stable `SCREEN` name and version.
@@ -5516,7 +5974,16 @@ LINT-042: Table with selection: single or selection: multi must declare on row_t
 LINT-043: Accordion must declare on expand: or annotate // on expand: not tracked.
 LINT-044: Drawer must declare on open: and on close:.
 LINT-045: SearchBar must declare on cancel:.
-LINT-046: ContextMenu items array must not contain entries without on tap: handlers.
+LINT-046: ContextMenu ContextMenuItem components must each declare on tap:.
+
+// Import and fragment rules
+LINT-047: The import graph (across all screen and fragment files) must be acyclic. Circular imports are reported on the file that closes the cycle.
+LINT-048: Every path referenced in an import or include declaration must resolve to an existing fragment file.
+LINT-049: Two import declarations that bring in the same ID conflict — the later import wins; both declarations receive a warning. Resolve cleanly using as aliasing.
+LINT-050: Importing a non-exported item from a fragment that has explicit export declarations is an error.
+LINT-051: A local section declaration that shadows an imported item of the same ID receives a warning — local wins, but the shadow should be intentional.
+LINT-052: A section declaration that appears before an include and is overridden by that include receives a warning. Move declarations after include if they are intended as overrides.
+LINT-053: An imported item that is never referenced anywhere in the importing screen spec (not in UI children:, not in FLOW, not in ACTIONS, not in ERRORS, not in COPY, etc.) should be removed or annotated // imported for: <reason>.
 ```
 
 ---
@@ -5887,3 +6354,15 @@ Key additions in v1.3.0:
 - **New child component types:** `SpeedDialItem`, `ContextMenuItem` — replaces inline object array pattern
 - **Naming fixes:** `Tag.text:` (was `label:`); `Stat.subtitle:` (was `label:`); `EmptyState.description:` (was `body:`); action item `text:` (was `label:`); `RichTextEditor.on change:` (was `on content_change:`)
 - **Example quality:** examples no longer show directives at default values; default-values rule documented in §16a intro
+
+Key additions in v1.4.0:
+
+- **§4a Import and Include** — full import system: named imports, namespace imports, `as` aliasing, `at v<n>` version pinning, relative and `@alias` paths, transitive dependency rules, conflict resolution (local wins; later import wins), `include` for inlining shared section content with before/after ordering semantics
+- **§4b Fragment file format** — `FRAGMENT name v<n>` header, `FRAGMENT_META` changelog block, explicit `export` declarations, re-export barrel pattern, fragment-importing-fragment support
+- **`ssdl.config.json`** — `@alias` resolution configuration at project root
+- **MODEL field set imports** — `use $field_set` keyword expands imported field sets in-place
+- **§3 symbols** — `import`, `from`, `at`, `as`, `include`, `export`, `FRAGMENT`, `FRAGMENT_META`, `@alias`
+- **§4 file structure** — import declarations added to canonical file order
+- **§5 grammar** — `Document`, `ImportDecl`, `ImportItems`, `IncludeDirective`, `FragmentDocument`, `FragmentDecl`, `ExportDecl` productions
+- **§50.0 checklist** — new imports section
+- **LINT-047–053** — circular imports, path resolution, same-ID conflict, non-exported item import, local shadows import, include ordering, unused imports
