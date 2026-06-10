@@ -244,7 +244,8 @@ Bottom Tab Navigation by actor context:
   Customer tabs: [Catalog] [My Orders] [Notifications] [Profile]
   Outlet Operator tabs: [Pending Pool] [Claimed Orders] [Inventory] [Cash] [Profile]
   Delivery Agent tabs: [Task Queue] [Cash Reports] [Notifications] [Profile]
-  Admin tabs: [Outlets] [Catalog] [Users/Permissions] [Profile]
+  Admin tabs: [Outlets] [Catalog] [Users/Permissions] [Staff] [Profile]
+  Permission Admin tabs: [Users/Permissions] [Staff] [Profile]
   Supervisor tabs: [Cash Reports] [Outlet] [Profile]
 
 **Data scoping:** All outlet-scoped tabs (Pending Pool, Claimed Orders, Inventory, Cash, Task Queue, Cash Reports) display data for the currently selected outlet only. If the user has grants on >1 outlet, the outlet switcher (see Outlet Switcher section below) is visible in the NavBar. Customer and Catalog Administrator tabs are not outlet-scoped.
@@ -261,7 +262,8 @@ Stack navigation (push) from each tab:
   Inventory → Inventory Movements | Stock Adjustment
   Cash → Cash Ledger | Cash Receipts → Receipt Detail
   Outlets (admin) → Outlet Detail → Outlet Edit | Reconcile Empty Returns
-  Users/Permissions → User Lookup → User Detail → Grant Permission | Effective Permissions
+  Users/Permissions → User Lookup → User Detail → Grant Permission | Effective Permissions | Staff Offboard
+  Staff → Staff Onboarding (wizard)
   Profile → Edit Profile
 
 Modals:
@@ -490,6 +492,12 @@ Persistent NavBar component for users with grants on >1 outlet. Replaces screen 
 - **Loading:** Skeleton.
 - **Empty:** "No grants configured yet."
 - **Populated:** List with principal, action, resource, status, created_at. REVOKED grants grayed out. "Revoke" action per ACTIVE grant.
+
+## Staff Onboarding (Screen #49) — see §10 inline design
+> Full state catalog and 6-step wizard flow documented in the Staff Onboarding Wizard inline design (§10, after screen inventory table). States: `@lookup` → `@recipe_selection` → `@review` → `@confirming` → `@submitting` → `@success` | `@error` | `@duplicate_grant`. Entry: Permission Grants List (#46) FAB or Staff tab.
+
+## Staff Offboard (Screen #50) — see §10 inline design
+> Full state catalog and 5-step flow documented in the Staff Offboard inline design (§10, after screen inventory table). States: `@review` → `@confirming` → `@executing` → `@success` | `@partial_failure`. Entry: User Detail Admin (#45) → "Offboard Staff" action.
 
 ---
 
