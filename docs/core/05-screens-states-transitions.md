@@ -296,28 +296,62 @@ Persistent NavBar component for users with grants on >1 outlet. Replaces screen 
 
 ## Screen Ownership (actor access)
 
-| Screen | Customer | Outlet Operator | Delivery Agent | Cash Supervisor | Catalog Admin | Outlet Admin | Permission Admin |
-|---|---|---|---|---|---|---|---|
-| Login screens | All | All | All | All | All | All | All |
-| Catalog - Product List | ✓ | ✓ | ✓ | — | ✓ (all statuses) | — | — |
-| Cart / Checkout | ✓ | — | — | — | — | — | — |
-| My Orders (Customer) | ✓ | — | — | — | — | — | — |
-| Order Detail (Customer) | ✓ | — | — | — | — | — | — |
-| Pending Pool | — | ✓ | — | — | — | — | — |
-| Claimed Orders / Detail | — | ✓ | — | — | — | — | — |
-| Task Queue / Detail | — | — | ✓ | — | — | — | — |
-| Complete/Fail Delivery | — | — | ✓ | — | — | — | — |
-| Walk-In Sale | — | ✓ | — | — | — | — | — |
-| Inventory | — | ✓ | — | — | — | — | — |
-| Cash Receipts / Ledger | — | ✓ | ✓ (own) | ✓ | — | — | — |
-| Cash Report (submit) | — | — | ✓ | — | — | — | — |
-| Cash Report (accept) | — | — | — | ✓ | — | — | — |
-| Reconcile Empties | — | ✓ | — | ✓ | — | — | — |
-| Notifications Inbox | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| My Profile | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Outlets (admin) | — | — | — | — | — | ✓ | — |
-| Catalog Admin | — | — | — | — | ✓ | — | — |
-| User Lookup / Permissions | — | — | — | — | — | — | ✓ |
+> Every screen in the inventory is listed individually. ✓ = accessible. — = not accessible. Conditions noted in parentheses.
+
+| # | Screen | Customer | Outlet Op | Delivery Agt | Cash Sup | Catalog Adm | Outlet Adm | Permission Adm |
+|---|---|---|---|---|---|---|---|---|
+| 01 | Login — Phone Entry | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| 02 | Login — OTP Verification | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| 03 | Home / Dashboard | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| 04 | Catalog — Product List | ✓ | ✓ | ✓ | — | ✓ | — | — |
+| 05 | Catalog — Product Detail | ✓ | ✓ | ✓ | — | ✓ | — | — |
+| 06 | Cart / Order Builder | ✓ | — | — | — | — | — | — |
+| 07 | Checkout / Delivery Address | ✓ | — | — | — | — | — | — |
+| 08 | Order Confirmation | ✓ | — | — | — | — | — | — |
+| 09 | My Orders (Customer) | ✓ | — | — | — | — | — | — |
+| 10 | Order Detail (Customer) | ✓ | — | — | — | — | — | — |
+| 11 | Pending Order Pool | — | ✓ | — | — | — | — | — |
+| 12 | Pending Order Preview | — | ✓ | — | — | — | — | — |
+| 13 | Claimed Orders | — | ✓ | — | — | — | — | — |
+| 14 | Claimed Order Detail | — | ✓ | — | — | — | — | — |
+| 15 | Ready Task Queue | — | — | ✓ | — | — | — | — |
+| 15b | My Tasks (In-Progress) | — | — | ✓ | — | — | — | — |
+| 16 | Task Detail | — | — | ✓ | — | — | — | — |
+| 17 | Pickup Confirmation | — | — | ✓ | — | — | — | — |
+| 18 | Complete Delivery | — | — | ✓ | — | — | — | — |
+| 19 | Delivery Failure | — | — | ✓ | — | — | — | — |
+| 20 | Walk-In Sale | — | ✓ | — | — | — | — | — |
+| 21 | Walk-In Sale Confirmation | — | ✓ | — | — | — | — | — |
+| 22 | Inventory — Stock Levels | — | ✓ | — | — | — | — | — |
+| 23 | Inventory — Movement History | — | ✓ | — | — | — | — | — |
+| 24 | Stock Adjustment | — | ✓ | — | — | — | — | — |
+| 24b | Walk-In Sale History | — | ✓ | — | — | — | — | — |
+| 25 | Cash Receipts List | — | ✓ | ✓ (own) | ✓ | — | — | — |
+| 26 | Cash Receipt Detail | — | ✓ | ✓ (own) | ✓ | — | — | — |
+| 27 | Cash Report — New | — | — | ✓ | — | — | — | — |
+| 28 | Cash Report — Submitted | — | — | ✓ | — | — | — | — |
+| 29 | Cash Reports List | — | — | ✓ | ✓ | — | — | — |
+| 30 | Cash Report Accept | — | — | — | ✓ | — | — | — |
+| 31 | Cash Ledger | — | ✓ | — | ✓ | — | — | — |
+| 32 | Reconcile Empty Returns | — | ✓ (if granted) | — | ✓ (if granted) | — | — | — |
+| 33 | Notifications Inbox | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| 34 | Notification Detail | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| 35 | My Profile | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| 36 | Outlets List (Admin) | — | — | — | — | — | ✓ | — |
+| 37 | Outlet Detail (Admin) | — | — | — | — | — | ✓ | — |
+| 38 | Outlet Create | — | — | — | — | — | ✓ | — |
+| 39 | Outlet Edit | — | — | — | — | — | ✓ | — |
+| 40 | Catalog Admin — Vendors | — | — | — | — | ✓ | — | — |
+| 41 | Catalog Admin — Vendor Edit | — | — | — | — | ✓ | — | — |
+| 42 | Catalog Admin — Products | — | — | — | — | ✓ | — | — |
+| 43 | Catalog Admin — Product Edit | — | — | — | — | ✓ | — | — |
+| 44 | User Lookup | — | — | — | — | — | — | ✓ |
+| 45 | User Detail (Admin) | — | — | — | — | — | — | ✓ |
+| 46 | Permission Grants List | — | — | — | — | — | — | ✓ |
+| 47 | Grant Permission | — | — | — | — | — | — | ✓ |
+| 48 | Effective Permissions | ✓ (own) | — | — | — | — | — | ✓ |
+| 49 | Staff Onboarding | — | — | — | — | — | — | ✓ |
+| 50 | Staff Offboard | — | — | — | — | — | — | ✓ |
 
 ---
 
