@@ -157,7 +157,7 @@
 | 13 | **Claimed Orders** | Outlet: outlet's CLAIMED/READY orders | OnlineOrder |
 | 14 | **Claimed Order Detail** | Full order + delivery address + Mark Ready + Cancel Claim | OnlineOrder, OrderClaim |
 | 15 | **Ready Task Queue** | Delivery agent: READY_FOR_PICKUP unassigned tasks | DeliveryTask |
-| 15b | **My Tasks (In-Progress)** | Delivery agent: ASSIGNED + PICKED_UP tasks via `GET /delivery/tasks/my`. Header shows aggregate stats: task count by status, total cash collected, total empties collected. | DeliveryTask |
+| 15b | **My Tasks (In-Progress)** | Delivery agent: ASSIGNED + PICKED_UP tasks via `GET /delivery/tasks/my`. Header loads aggregate summary via `GET /delivery/tasks/my/summary`. | DeliveryTask |
 | 16 | **Task Detail** | Delivery agent: single task with order info and actions | DeliveryTask |
 | 17 | **Pickup Confirmation** | Delivery agent confirms physical pickup | DeliveryTask → pickup |
 | 18 | **Complete Delivery** | Agent: COD ack + swap entry form | CompleteDeliveryCommand |
@@ -414,7 +414,7 @@ Persistent NavBar component for users with grants on >1 outlet. Replaces screen 
 ## My Tasks — In-Progress (Screen #15b)
 - **@loading:** Skeleton list with placeholder stat cards in header.
 - **@empty:** "No active tasks. Visit the Task Queue to pick up deliveries."
-- **@populated:** Task cards for ASSIGNED and PICKED_UP tasks. Header shows three aggregate stats: task summary ("X tasks — Y assigned, Z in progress"), cash collected total from COMPLETED deliveries, empties collected total from COMPLETED deliveries. Stats derived client-side from `GET /delivery/tasks/my` response.
+- **@populated:** Task cards for ASSIGNED and PICKED_UP tasks. Header shows three aggregate stats loaded from `GET /delivery/tasks/my/summary`: task count by status, total COD cash collected, total empty cylinders returned. Stats auto-refresh on pull-to-refresh and app foreground.
 - **@error:** Inline error banner with retry.
 
 ## Task Detail

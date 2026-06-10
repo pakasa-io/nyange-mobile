@@ -13,7 +13,7 @@
 | R2 | ~~**HIGH**~~ ✅ RESOLVED | Screen ownership table expanded to all 52 screens | 05 |
 | R3 | ~~**HIGH**~~ ✅ RESOLVED | Screen #15b now has ownership row (R2), §11 UI state entry, and §12 state transitions | 05 |
 | R4 | ~~**HIGH**~~ ✅ RESOLVED | Staff screens now in ownership (R2), navigation map, and §11 cross-references | 05 |
-| R5 | **HIGH** | Screen #15b aggregate stats depend on undocumented API response shape | 05, 03 |
+| R5 | ~~**HIGH**~~ ✅ RESOLVED | Added `GET /delivery/tasks/my/summary` endpoint to fulfillment/openapi.yml. Screen #15b updated to reference it. | 05, fulfill/openapi.yml |
 | R6 | **MEDIUM** | Reconcile Empty Returns actor: grants vs ownership table mismatch | 02, 05 |
 | R7 | **MEDIUM** | 3 `[INFERRED]` markers remain without resolution plan | 05 |
 | R8 | **MEDIUM** | ~25 screens have no workflow entry in §3 | 02, 05 |
