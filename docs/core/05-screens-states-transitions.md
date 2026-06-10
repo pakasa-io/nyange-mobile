@@ -20,6 +20,8 @@
 
 **Can participate in but not initiate:** Receiving SMS/in-app notifications triggered by outlet/delivery actions on their orders.
 
+**First-run behavior:** Home screen with catalog browsing. My Orders tab shows empty state: "Browse the catalog to place your first order."
+
 **Explicitly unavailable:**
 - Pending order pool (no `orders.pool.read` grant)
 - Other users' orders, inventory, cash, delivery tasks
@@ -50,6 +52,8 @@
 
 **Can participate in but not initiate:** Receiving notifications about delivery task updates.
 
+**First-run behavior:** If no outlet grants: "Insufficient Permissions" banner — "You have customer access. Staff permissions are granted by your administrator." If granted: Pending Pool tab with empty state: "No pending orders. New orders will appear here."
+
 **Explicitly unavailable:** Assigning/picking up deliveries, completing deliveries, submitting/accepting cash reports (unless additional grants given).
 
 ---
@@ -76,6 +80,8 @@
 
 **Address access:** The full delivery address on `GET /orders/{id}` is accessible after pickup. The pickup workflow auto-grants `orders.read` on `Order::<order_id>` to the assigned agent — no separate operational grant required.
 
+**First-run behavior:** If no DeliveryScope grants: insufficient-permissions banner. If granted: Task Queue tab with empty state: "No tasks assigned. Check back or contact your outlet."
+
 **Explicitly unavailable:** Claiming orders, walk-in sales, inventory adjustments, accepting cash reports, reconciling empties (unless additional `fulfillment.custody.reconcile` grant given).
 
 ---
@@ -93,6 +99,8 @@
 | View cash receipts | Cash → Receipt detail |
 | Reconcile empty returns (if also granted `fulfillment.custody.reconcile`) | Delivered task detail |
 
+**First-run behavior:** If no CashScope grants: insufficient-permissions banner. If granted: Cash Reports tab with empty state: "No reports submitted yet."
+
 ---
 
 ## Catalog Administrator
@@ -100,6 +108,7 @@
 **Navigation entry point after auth:** Catalog management screen.
 
 **Can initiate:** Create/update vendor, create/update product, update product price.
+**First-run behavior:** Catalog admin tabs visible immediately. No empty state — catalog data is pre-seeded.
 **Explicitly unavailable:** Inventory operations, order operations, cash operations.
 
 ---
@@ -109,6 +118,7 @@
 **Navigation entry point after auth:** Outlets admin list.
 
 **Can initiate:** Create outlet, update outlet master data, activate/suspend/close outlet.
+**First-run behavior:** Outlets tab visible immediately. Empty state: "No outlets configured. Create your first outlet."
 
 ---
 
@@ -117,6 +127,7 @@
 **Navigation entry point after auth:** User lookup / Permission grants screen.
 
 **Can initiate:** Look up users, grant permissions, revoke permissions, view effective permissions, view grants list.
+**First-run behavior:** Users/Permissions tab visible. Empty state: "Use Staff Onboarding to grant your first set of permissions." Staff Onboarding FAB visible on Permission Grants List (#46).
 **Explicitly unavailable:** Cannot create roles, bundles, or groups. Cannot change user status.
 
 ---
@@ -146,7 +157,7 @@
 | 13 | **Claimed Orders** | Outlet: outlet's CLAIMED/READY orders | OnlineOrder |
 | 14 | **Claimed Order Detail** | Full order + delivery address + Mark Ready + Cancel Claim | OnlineOrder, OrderClaim |
 | 15 | **Ready Task Queue** | Delivery agent: READY_FOR_PICKUP unassigned tasks | DeliveryTask |
-| 15b | **My Tasks (In-Progress)** | Delivery agent: ASSIGNED + PICKED_UP tasks via `GET /delivery/tasks/my` | DeliveryTask |
+| 15b | **My Tasks (In-Progress)** | Delivery agent: ASSIGNED + PICKED_UP tasks via `GET /delivery/tasks/my`. Header shows aggregate stats: task count by status, total cash collected, total empties collected. | DeliveryTask |
 | 16 | **Task Detail** | Delivery agent: single task with order info and actions | DeliveryTask |
 | 17 | **Pickup Confirmation** | Delivery agent confirms physical pickup | DeliveryTask → pickup |
 | 18 | **Complete Delivery** | Agent: COD ack + swap entry form | CompleteDeliveryCommand |
@@ -164,7 +175,7 @@
 | 29 | **Cash Reports List** | Agent/Supervisor: paginated reports via `GET /delivery/cash-reports` | CashReport |
 | 30 | **Cash Report Accept** | Supervisor: enter counted cash, accept | CashReport → accept |
 | 31 | **Cash Ledger** | Outlet: append-only cash ledger entries | CashLedgerEntry |
-| 32 | **Reconcile Empty Returns** | Supervisor: reconcile RETURNED_EMPTY custody | DeliveryCustodyItem |
+| 32 | **Reconcile Empty Returns** | Outlet Operator + Cash Supervisor: reconcile RETURNED_EMPTY custody back to outlet stock | DeliveryCustodyItem |
 | 33 | **Notifications Inbox** | All users: IN_APP notifications | Notification |
 | 34 | **Notification Detail** | Single notification payload | Notification |
 | 35 | **My Profile** | User's own profile (view/edit) | User |
@@ -175,12 +186,51 @@
 | 40 | **Catalog Admin — Vendors** | Admin: vendor list with status | Vendor |
 | 41 | **Catalog Admin — Vendor Edit** | Admin: create/update vendor | Vendor |
 | 42 | **Catalog Admin — Products** | Admin: product list with status filter | Product |
-| 43 | **Catalog Admin — Product Edit** | Admin: create/update product + price | Product, ProductPrice |
+| 43 | **Catalog Admin — Product Edit** | Admin: create/update product + price. Size selector loads from `GET /sizes` (reference data, immutable in MVP — rendered as `SegmentedControl`). | Product, ProductPrice |
 | 44 | **User Lookup** | Permission admin: find user by ID/cognito_sub | User |
 | 45 | **User Detail (Admin)** | Admin: user profile + permissions | User, EffectivePermission |
 | 46 | **Permission Grants List** | Admin: all active grants | PermissionGrant |
 | 47 | **Grant Permission** | Admin: add new grant | PermissionGrant |
 | 48 | **Effective Permissions** | Admin/user: flat list of active permissions | EffectivePermission |
+| 49 | **Staff Onboarding** | Wizard flow: lookup user → select permission recipe → review grants → confirm → verify effective access | User, PermissionGrant |
+| 50 | **Staff Offboard** | Bulk revoke flow: select user → checklist of active grants → confirm → execute batch revoke + deactivate delivery profile | User, PermissionGrant |
+
+---
+
+## Staff Onboarding Wizard (Screen #49) — inline design
+
+> SSDL spec deferred to implementation. This design is sufficient for spec authors.
+
+**Entry:** Permission Manager tab → "New Staff" FAB (also on Permission Grants List #46).
+
+| Step | Action | API Call | States |
+|---|---|---|---|
+| 1 — User Lookup | Search by cognito_sub or user_id. On 404: "User not found. Ensure they have signed in at least once." On found: display_name, phone, status. "Continue" button. | `GET /users/lookup` | `@lookup` |
+| 2 — Recipe Selection | Load operational-access-recipes as labeled checkbox cards (recipe name, description, grant count). Multi-select. | (client-side from recipes doc) | `@recipe_selection` |
+| 3 — Grant Preview | Expand selected recipes into flat action→resource list. Show existing grants with "duplicate" badge (skipped by API). | `GET /authorization/grants` | `@review` |
+| 4 — Confirm | Summary: "Granting X permissions to [name] for outlet [outlet]." Warning if display_name is null. "Grant Permissions" CTA. | — | `@confirming` |
+| 5 — Delivery Eligibility | Visible only if delivery-agent recipe selected. If API available: form with display_name, phone, ACTIVE toggle. If not: info banner with skip. | (requires GAP-02 API) | `@submitting` |
+| 6 — Verify | Load effective permissions. Show granted permissions grouped by action category. "Done" → return to #46. | `GET /authorization/effective-permissions` | `@success` |
+
+**Error states:** `@error` (API failure, inline retry), `@duplicate_grant` (all grants already exist — show info, allow confirmation anyway).
+
+---
+
+## Staff Offboard (Screen #50) — inline design
+
+> SSDL spec deferred to implementation.
+
+**Entry:** User Detail Admin (#45) → "Offboard Staff" action (destructive, bottom of screen).
+
+| Step | Action | API Call | States |
+|---|---|---|---|
+| 1 — Grant Checklist | Load all active grants. Render as checkboxes grouped by action category. "Select All" toggle. "X of Y grants selected." | `GET /authorization/grants?user_id=` | `@review` |
+| 2 — Delivery Agent Check | Visible only if delivery agent profile exists. Toggle: "Also deactivate delivery agent profile?" (default on). Warn: "X in-progress deliveries will complete normally." | `GET /delivery/agent-profiles/{user_id}` (requires GAP-02 API) | `@review` |
+| 3 — Confirm | Summary: "Revoking X grants from [name]." + delivery agent impact. Warning for SUSPENDED users. Block for service principals. "Revoke Access" CTA (destructive). | — | `@confirming` |
+| 4 — Execute | Batch `DELETE /authorization/grants/{id}`. If delivery agent: `PATCH /delivery/agent-profiles/{user_id}` with status INACTIVE. Progress per grant. On 409 (already revoked): skip. On 403: stop. | `DELETE /authorization/grants/{id}`, `PATCH /delivery/agent-profiles/{user_id}` | `@executing` |
+| 5 — Verify | Load effective permissions — should show only self-service grants. "Done" → return to #45. | `GET /authorization/effective-permissions` | `@success` |
+
+**Error states:** `@error` (API failure on some grants — show partial success), `@partial_failure` (some revoked, some failed — list failures with retry per-item).
 
 ---
 
@@ -196,6 +246,8 @@ Bottom Tab Navigation by actor context:
   Delivery Agent tabs: [Task Queue] [Cash Reports] [Notifications] [Profile]
   Admin tabs: [Outlets] [Catalog] [Users/Permissions] [Profile]
   Supervisor tabs: [Cash Reports] [Outlet] [Profile]
+
+**Data scoping:** All outlet-scoped tabs (Pending Pool, Claimed Orders, Inventory, Cash, Task Queue, Cash Reports) display data for the currently selected outlet only. If the user has grants on >1 outlet, the outlet switcher (see Outlet Switcher section below) is visible in the NavBar. Customer and Catalog Administrator tabs are not outlet-scoped.
 
 Stack navigation (push) from each tab:
   Catalog → Product Detail
@@ -217,9 +269,27 @@ Modals:
   Error/status sheets
 
 Deep Links (from push notifications):
-  /orders/{id} → Order Detail (Customer) or Claimed Order Detail (Outlet) — context-dependent
-  /delivery/tasks/{id} → Task Detail (Delivery Agent)
-  /notifications/my → Notifications Inbox
+
+| Notification Type | Deep Link Target | Route Param | Actor |
+|---|---|---|---|
+| `OrderReadyForPickup` | Task Detail (#16) | `task_id` | Delivery Agent |
+| `DeliveryTaskAssigned` | Task Detail (#16) | `task_id` | Delivery Agent |
+| `OrderClaimed` | Claimed Order Detail (#14) | `order_id` | Outlet Operator |
+| `OrderCancelled` | Order Detail Customer (#10) | `order_id` | Customer |
+| `OrderCancelled` (operator) | Claimed Orders (#13) | `order_id` | Outlet Operator |
+| `CashReportAccepted` | Cash Report Submitted (#28) | `report_id` | Delivery Agent |
+| `OrderDelivered` | Order Detail Customer (#10) | `order_id` | Customer |
+| `DeliveryFailed` | Task Detail (#16) | `task_id` | Delivery Agent |
+
+FCM data payload: `{ "type": "<EventType>", "reference_id": "<ulid>", "deep_link": "nyange://<screen>/<id>" }`.
+Resolution: notification tap → parse payload → cold app stores and routes after auth → warm app navigates directly.
+
+## Outlet Switcher
+
+Persistent NavBar component for users with grants on >1 outlet. Replaces screen title with "Outlet Name ▼". Tap → bottom sheet listing all granted outlets (name + code). Select → reload outlet-scoped data. States: `@outlet_selected` ↔ `@switching`. `@no_outlet` when zero outlet grants. Excluded for Customer and Catalog Administrator actors.
+
+**Global insufficient-permissions pattern:** After login, call `GET /authorization/effective-permissions`. If only self-service grants exist, show dismissible Home banner: "You have customer access. Staff permissions are granted by your administrator."
+
 ```
 
 ---
@@ -242,7 +312,7 @@ Deep Links (from push notifications):
 | Cash Receipts / Ledger | — | ✓ | ✓ (own) | ✓ | — | — | — |
 | Cash Report (submit) | — | — | ✓ | — | — | — | — |
 | Cash Report (accept) | — | — | — | ✓ | — | — | — |
-| Reconcile Empties | — | — | — | ✓ | — | — | — |
+| Reconcile Empties | — | ✓ | — | ✓ | — | — | — |
 | Notifications Inbox | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | My Profile | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Outlets (admin) | — | — | — | — | — | ✓ | — |
@@ -278,7 +348,19 @@ Deep Links (from push notifications):
 - **Empty:** "No pending orders right now. Check back soon."
 - **Populated:** List items with order_no, delivery area (locality, city), total amount. "Claim" button per item.
 - **OUTLET_NOT_ACTIVE error:** Banner: "Your outlet is not active. Contact your administrator."
+- **@claim_conflict:** On 409 from `POST /orders/{id}/claim`, auto-refresh pool, show Toast "Order claimed by another operator.", remove claimed order from visible list.
 - **Loading next page:** Loading indicator at list bottom during cursor fetch.
+
+## Pending Order Preview (Screen #12)
+- **@claim_conflict:** On 409 from claim action, dismiss preview, return to refreshed pool with same Toast.
+
+## Outlet Detail Admin (Screen #37)
+- **@active:** Outlet data displayed. Suspend and Close buttons visible.
+- **@confirm_suspend:** Dialog: "Suspending will prevent new orders from being placed at this outlet. Existing claimed orders and in-progress deliveries remain active. Continue?"
+- **@confirm_activate:** Dialog: "Activating will restore normal operations for this outlet."
+- **@close_blocker_check:** Checklist of blockers with inline resolution links: pending orders count → link to Pending Pool (#11), active claims count → link to Claimed Orders (#13), unreconciled cash count → link to Cash Ledger (#31). "Force Close" button (destructive) enabled after user acknowledges remaining blockers.
+- **@suspended:** Outlet data displayed. Activate button visible.
+- **@closed:** Read-only outlet data. No actions available.
 
 ## Claimed Order Detail
 - **Loading:** Full-screen skeleton.
@@ -293,9 +375,12 @@ Deep Links (from push notifications):
 - **Populated:** Task cards with outlet, order reference, creation time. "Assign" or "Pickup" button.
 - **OUTLET_NOT_ACTIVE:** Banner warning.
 
-## Task Detail (PICKED_UP)
-- **Populated:** Order items, delivery address (full), COD amount. Buttons: "Complete Delivery", "Report Failure".
-- **Disabled states:** Both buttons disabled while loading.
+## Task Detail
+- **@ready_for_pickup:** Self-Assign CTA visible. Order summary visible. Delivery address redacted. Back navigation enabled.
+- **@assigned:** Pick Up CTA visible. Full delivery address shown. Hardware back disabled (prevents accidental task abandonment).
+- **@picked_up:** Order items, delivery address (full), COD amount. Buttons: "Complete Delivery", "Report Failure". Both buttons disabled while loading.
+- **@completed:** Read-only summary: timestamp, cash amount, swaps. No actions available.
+- **@failed:** Read-only failure reason display. No re-assign action.
 
 ## Complete Delivery Form
 - **Default:** COD amount (read-only), swap lines pre-populated from custody, returned vendor dropdown per line, cash acknowledgment checkbox (unchecked), optional timestamp.
@@ -310,9 +395,11 @@ Deep Links (from push notifications):
 - **Success:** "Delivery Failure Reported." No further actions.
 
 ## Walk-In Sale Form
-- **Default:** Product selector (ACTIVE only), quantity inputs, swap section per product, cash_received input, running total.
+- **Default:** Product selector (ACTIVE only). Stock shown as two columns: **Available** (unreserved, sellable now) and **Total** (including reserved). Quantity inputs, swap section per product, cash_received input, running total.
 - **Validation:** Real-time total display; cash_received must equal total before submission enabled.
 - **INVENTORY_INSUFFICIENT:** "Insufficient stock for selected quantity." per affected line.
+- **@stock_conflict:** On 422 from selling reserved stock: inline error "X cylinders of this size are reserved for online orders."
+- **@confirm_oversell:** If backend allows overselling (auto-unreserves): dialog "Selling this will release reservations for X online orders. Continue?"
 - **Loading:** "Recording sale…"
 - **Success:** Sale confirmation with sale_no.
 
@@ -348,7 +435,16 @@ Deep Links (from push notifications):
 ## My Profile
 - **Populated:** Display name, phone, verified badge, status badge.
 - **Edit mode:** Inline form for display_name and primary_phone_e164. Save/Cancel.
+- **@first_login:** After first login, if display_name is null, show profile completion interstitial before Home. display_name is required. "Skip" available. If skipped, persistent dismissible Home banner: "Complete your profile to help delivery agents find you."
 - **RESOURCE_VERSION_CONFLICT:** "Profile updated by another session. Please refresh."
+
+## Reconcile Empty Returns (Screen #32)
+- **@loading:** Skeleton placeholder.
+- **@empty:** "No empty cylinders to reconcile" empty state with illustration.
+- **@ready:** Checkbox list of RETURNED_EMPTY custody items, grouped by vendor × size. Select-all toggle in header.
+- **@reconciling:** Progress spinner overlay. Checkboxes disabled.
+- **@success:** "X cylinders reconciled to outlet stock" confirmation with checkmark.
+- **@error:** Inline error banner with error message and Retry button.
 
 ## Permission Grants List (Admin)
 - **Loading:** Skeleton.
@@ -556,3 +652,29 @@ Deep Links (from push notifications):
 | `FAILED` | Terminal failure after retries |
 
 **Transitions:** System-driven by notification dispatch worker. Not client-controllable. `read_at` is tracked separately via `notification_read_states`.
+
+---
+
+## Task Detail (Screen #16) — UI State Transitions
+
+| Transition | Trigger |
+|---|---|
+| `@ready_for_pickup` → `@assigned` | tap Self-Assign → `POST /delivery/tasks/{id}/assign` success |
+| `@assigned` → `@picked_up` | tap Pick Up → `POST /delivery/tasks/{id}/pickup` success |
+| `@picked_up` → `@completed` | tap Complete Delivery → `POST /delivery/tasks/{id}/deliver` success |
+| `@picked_up` → `@failed` | tap Fail Delivery → `POST /delivery/tasks/{id}/fail` success |
+| `@completed` | (terminal, read-only) |
+| `@failed` | (terminal, read-only) |
+
+## Reconcile Empty Returns (Screen #32) — UI State Transitions
+
+| Transition | Trigger |
+|---|---|
+| `@loading` → `@ready` | `GET` success, items.length > 0 |
+| `@loading` → `@empty` | `GET` success, items.length == 0 |
+| `@ready` → `@reconciling` | tap Reconcile Selected → `POST` success pending |
+| `@reconciling` → `@success` | API success |
+| `@reconciling` → `@error` | API failure |
+| `@error` → `@reconciling` | tap Retry |
+| `@empty` | (terminal, read-only) |
+| `@success` | (terminal, auto-dismiss after 3s) |

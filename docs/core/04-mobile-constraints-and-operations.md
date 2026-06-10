@@ -13,6 +13,10 @@
 - Cache the authenticated user's profile and effective permissions at session start; refresh on 403 responses.
 - All mutating commands require network. Show a clear offline error state ("No connection. Please try again when connected.") rather than queuing mutations silently.
 - Pending order pool and delivery task queue should refresh on app foreground.
+- **Offline indicator:** Show a persistent `NetworkBanner` when the device is offline or the last API call failed with a network error. Text: "No connectivity. Last updated X min ago." Hidden when connectivity restores and a successful API call completes.
+- **Stale-data pattern:** All list screens show a "Last updated X min ago" timestamp below the navigation bar. Pull-to-refresh triggers a fresh fetch. On pull-to-refresh failure (network error), show the offline indicator and keep stale data visible.
+- **Delivery mutation retry:** On Complete Delivery (#18) and Delivery Failure (#19) screens, if the API call fails with a network error, show a Retry button instead of navigating away. Preserve the idempotency key for the retry. On 409 (idempotency replay), treat as success — the server already processed the original request.
+- **Post-MVP offline queue:** For future consideration — agents queue mutations locally, flush when online, display pending count badge: "3 pending syncs."
 
 **No conflict resolution needed:** All mutations are server-authoritative. The server uses optimistic locking via `Idempotency-Key` + version tracking internally. Clients do not submit `version` fields.
 
