@@ -271,6 +271,25 @@
 **Note:** READY_FOR_PICKUP (unassigned) and terminal tasks excluded. Use `GET /delivery/tasks/{id}` for historical single-task reads.
 **UX contract:** Use this as the primary "My Tasks" / in-progress screen. Call on foreground and after pickup/assign actions.
 
+### `GET /v1/delivery/tasks/my/summary`
+**Purpose:** Aggregate summary of the delivery agent's tasks — counts by status, total cash collected, total empties returned. Designed for the My Tasks (#15b) header stats.
+**Auth:** `fulfillment.my_tasks.read` on `User:self` (same action as list endpoint)
+**Response:** `DeliveryTaskSummary` — non-paginated, single object.
+
+```json
+{
+  "total_tasks": 5,
+  "assigned_count": 1,
+  "picked_up_count": 2,
+  "completed_count": 2,
+  "failed_count": 0,
+  "total_cash_collected": 85000,
+  "total_empties_returned": 4
+}
+```
+
+**UX contract:** Call alongside `GET /delivery/tasks/my` to populate the aggregate header on the My Tasks screen. Auto-refresh on pull-to-refresh and app foreground.
+
 ---
 
 ### `GET /v1/delivery/ready-orders?outlet_id=<ULID>`
