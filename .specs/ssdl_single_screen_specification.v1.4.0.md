@@ -66,16 +66,16 @@ A **screen** includes:
 Recommended file naming:
 
 ```txt
-screen.<feature>.<screen-name>.ssdl.md
+screen.<feature>.<screen-name>.ssdl
 ```
 
 Examples:
 
 ```txt
-screen.auth.login.ssdl.md
-screen.checkout.payment-method.ssdl.md
-screen.profile.edit-profile.ssdl.md
-screen.onboarding.choose-plan.ssdl.md
+screen.auth.login.ssdl
+screen.checkout.payment-method.ssdl
+screen.profile.edit-profile.ssdl
+screen.onboarding.choose-plan.ssdl
 ```
 
 ---
@@ -522,17 +522,17 @@ Fragment files contain shared, reusable SSDL definitions. They are not screen sp
 **File naming convention:**
 
 ```txt
-<category>.<name>.fragment.ssdl.md
+<category>.<name>.fragment.ssdl
 ```
 
 Examples:
 
 ```txt
-shared.navigation.fragment.ssdl.md
-shared.copy.common.fragment.ssdl.md
-shared.errors.common.fragment.ssdl.md
-standards.mobile_a11y.fragment.ssdl.md
-apis.auth.fragment.ssdl.md
+shared.navigation.fragment.ssdl
+shared.copy.common.fragment.ssdl
+shared.errors.common.fragment.ssdl
+standards.mobile_a11y.fragment.ssdl
+apis.auth.fragment.ssdl
 ```
 
 ---
@@ -610,9 +610,9 @@ FRAGMENT_META {
   changelog: { v3: "Add copy.errors namespace", v2: "...", v1: "..." }
 }
 
-import { #app_nav, #app_tab_bar } from "./navigation.fragment.ssdl.md" at v2
-import { copy.common, copy.errors } from "./copy.fragment.ssdl.md" at v1
-import { ERR-NETWORK, ERR-TIMEOUT, ERR-500 } from "./errors.fragment.ssdl.md" at v1
+import { #app_nav, #app_tab_bar } from "./navigation.fragment.ssdl" at v2
+import { copy.common, copy.errors } from "./copy.fragment.ssdl" at v1
+import { ERR-NETWORK, ERR-TIMEOUT, ERR-500 } from "./errors.fragment.ssdl" at v1
 
 // Re-export everything for consumers
 export #app_nav
@@ -693,7 +693,7 @@ ImportItems     := "{" ImportItem ("," ImportItem)* "}"
 ImportItem      := (ComponentId | Identifier | CopyKey) ["as" Identifier]
 Path            := QuotedString                        // relative path or @alias path
 CopyNamespace   := "copy" "." Identifier+             // e.g. copy.common, copy.errors
-IncludeDirective := "include" Path                     // used inside a section block
+IncludeDirective := "include" Path                     // valid at the top of any section block, before section-specific entries; inlines content from the named fragment file into the enclosing section
 Section         := META | FEATURE_FLAGS | PURPOSE | SCOPE | ROUTE | PERMISSIONS
                  | ACTORS | ENTRY | EXIT | MODEL | DATA | COPY | UI | STATES
                  | LIFECYCLE | ANIMATION | VALIDATION | VALIDATION_UI
@@ -6365,4 +6365,5 @@ Key additions in v1.4.0:
 - **§4 file structure** — import declarations added to canonical file order
 - **§5 grammar** — `Document`, `ImportDecl`, `ImportItems`, `IncludeDirective`, `FragmentDocument`, `FragmentDecl`, `ExportDecl` productions
 - **§50.0 checklist** — new imports section
+- **Formal file extension** — adopted `.ssdl` as the single formal file extension for all SSDL source files (screen specs and fragments), replacing the dual `.ssdl.md` convention still present in naming convention examples
 - **LINT-047–053** — circular imports, path resolution, same-ID conflict, non-exported item import, local shadows import, include ordering, unused imports
