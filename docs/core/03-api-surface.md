@@ -386,7 +386,7 @@
 ---
 
 ### `POST /v1/delivery/tasks/{delivery_task_id}/reconcile-empty-returns`
-**Purpose:** Supervisor reconciles returned empty cylinders back to outlet inventory.
+**Purpose:** Outlet Operator or Cash Supervisor reconciles returned empty cylinders back to outlet inventory.
 **Auth:** `fulfillment.custody.reconcile` on `DeliveryScope::<outlet_id>`
 **Headers:** `Idempotency-Key`
 **Request body:** None.

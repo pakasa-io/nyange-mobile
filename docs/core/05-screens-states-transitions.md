@@ -48,6 +48,7 @@
 | Adjust stock | Inventory → Adjust Stock |
 | Read cash ledger | Cash screen → Ledger |
 | Read cash receipt | Cash screen → Receipt detail |
+| Reconcile empty returns | Delivered task detail → Reconcile (#32) |
 | Read outlet details | Outlet detail |
 
 **Can participate in but not initiate:** Receiving notifications about delivery task updates.
@@ -97,7 +98,7 @@
 | Accept cash report | Report detail → Accept |
 | View cash ledger | Cash → Ledger |
 | View cash receipts | Cash → Receipt detail |
-| Reconcile empty returns (if also granted `fulfillment.custody.reconcile`) | Delivered task detail |
+| Reconcile empty returns | Delivered task detail → Reconcile (#32) |
 
 **First-run behavior:** If no CashScope grants: insufficient-permissions banner. If granted: Cash Reports tab with empty state: "No reports submitted yet."
 
@@ -335,7 +336,7 @@ Persistent NavBar component for users with grants on >1 outlet. Replaces screen 
 | 29 | Cash Reports List | — | — | ✓ | ✓ | — | — | — |
 | 30 | Cash Report Accept | — | — | — | ✓ | — | — | — |
 | 31 | Cash Ledger | — | ✓ | — | ✓ | — | — | — |
-| 32 | Reconcile Empty Returns | — | ✓ (if granted) | — | ✓ (if granted) | — | — | — |
+| 32 | Reconcile Empty Returns | — | ✓ | — | ✓ | — | — | — |
 | 33 | Notifications Inbox | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | 34 | Notification Detail | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | 35 | My Profile | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |

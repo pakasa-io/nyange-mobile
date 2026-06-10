@@ -14,7 +14,7 @@
 | R3 | ~~**HIGH**~~ ✅ RESOLVED | Screen #15b now has ownership row (R2), §11 UI state entry, and §12 state transitions | 05 |
 | R4 | ~~**HIGH**~~ ✅ RESOLVED | Staff screens now in ownership (R2), navigation map, and §11 cross-references | 05 |
 | R5 | ~~**HIGH**~~ ✅ RESOLVED | Added `GET /delivery/tasks/my/summary` endpoint to fulfillment/openapi.yml. Screen #15b updated to reference it. | 05, fulfill/openapi.yml |
-| R6 | **MEDIUM** | Reconcile Empty Returns actor: grants vs ownership table mismatch | 02, 05 |
+| R6 | ~~**MEDIUM**~~ ✅ RESOLVED | Added `fulfillment.custody.reconcile` to both outlet-operator-seller and cash-supervisor recipes. Updated all references across 6 files. | 02, 03, 04, 05, recipes.yml |
 | R7 | **MEDIUM** | 3 `[INFERRED]` markers remain without resolution plan | 05 |
 | R8 | **MEDIUM** | ~25 screens have no workflow entry in §3 | 02, 05 |
 | R9 | **MEDIUM** | Non-integer screen numbering (#15b, #24b) creates maintenance risk | 05 |

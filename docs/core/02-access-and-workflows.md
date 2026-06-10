@@ -75,6 +75,7 @@ Requires explicit grants on a specific `Outlet::<outlet_id>` resource.
 - `inventory.read` on `InventoryScope::<outlet_id>`
 - `inventory.movement.read` on `InventoryScope::<outlet_id>`
 - `inventory.adjust` on `InventoryScope::<outlet_id>`
+- `fulfillment.custody.reconcile` on `DeliveryScope::<outlet_id>` — reconcile returned empty cylinders to stock
 - `cash.walkin_sale.create` on `CashScope::<outlet_id>`
 - `cash.receipt.read` on `CashScope::<outlet_id>`
 - `cash.ledger.read` on `CashScope::<outlet_id>`
@@ -117,6 +118,7 @@ Requires explicit `CashScope` grants.
 - `cash.report.accept` on `CashScope::<outlet_id>`
 - `cash.receipt.read` on `CashScope::<outlet_id>`
 - `cash.ledger.read` on `CashScope::<outlet_id>`
+- `fulfillment.custody.reconcile` on `DeliveryScope::<outlet_id>` — reconcile returned empty cylinders to stock
 
 **First screen after auth:** [INFERRED] Submitted cash reports list.
 
@@ -571,17 +573,17 @@ There are no role transitions in the traditional sense — capability changes ar
 
 ---
 
-## WF-15: Supervisor Reconciles Empty Returns
+## WF-15: Reconcile Empty Returns
 
-**Trigger:** Supervisor opens a DELIVERED task and taps "Reconcile Empty Returns".
-**Actor:** User with `fulfillment.custody.reconcile` on `DeliveryScope::<outlet_id>`
+**Trigger:** Outlet Operator or Cash Supervisor opens a DELIVERED task and taps "Reconcile Empty Returns".
+**Actor:** User with `fulfillment.custody.reconcile` on `DeliveryScope::<outlet_id>` (included in Outlet Operator and Cash Supervisor operational access recipes)
 
 **Preconditions:**
 - Task status is `DELIVERED`
 - Has RETURNED_EMPTY/IN_CUSTODY custody rows not yet RECONCILED
 
 **Sequence:**
-1. Supervisor reviews the task's returned empty cylinders.
+1. Operator or Supervisor reviews the task's returned empty cylinders.
    UI: Task detail showing returned empty custody lines.
 2. Client calls `POST /delivery/tasks/{id}/reconcile-empty-returns` (no body).
 3. Server writes positive EMPTY `InventoryMovement` entries for each RETURNED_EMPTY/IN_CUSTODY row, marks those rows `RECONCILED`.

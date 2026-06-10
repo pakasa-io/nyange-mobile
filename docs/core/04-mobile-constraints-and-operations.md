@@ -420,12 +420,12 @@ The server sends a **silent data-only FCM push** when an IN_APP notification is 
 
 ## OP-15: Reconcile Empty Returns
 
-**Actor:** Cash Supervisor / Outlet Supervisor
+**Actor:** Outlet Operator or Cash Supervisor (both receive `fulfillment.custody.reconcile` in their operational access recipe)
 **Entry point:** Delivered task detail → "Reconcile Empty Returns"
-**Preconditions:** `fulfillment.custody.reconcile` grant; task DELIVERED; unreconciled RETURNED_EMPTY custody rows
+**Preconditions:** `fulfillment.custody.reconcile` grant (included in Outlet Operator and Cash Supervisor recipes); task DELIVERED; unreconciled RETURNED_EMPTY custody rows
 
 **Steps:**
-1. Supervisor taps "Reconcile".
+1. Operator or Supervisor taps "Reconcile".
 2. `POST /v1/delivery/tasks/{id}/reconcile-empty-returns`.
 3. RETURNED_EMPTY custody rows → RECONCILED; positive EMPTY InventoryMovements created.
    UI: Task shows all empties reconciled. Inventory EMPTY counts increase.
