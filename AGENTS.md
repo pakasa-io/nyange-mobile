@@ -27,6 +27,28 @@ applies to every file in this repo and to all agent work — docs, screen specs,
 
 ---
 
+## Repo-Wide Rule: MVP Scope Holds
+
+The following are deliberately on hold for the MVP, with the same handling as the A11Y rule above: do not add content for them in
+docs, screen specs, prompts, or code; do not flag their absence as a gap or finding. Coverage tables and reviews record them as
+"on hold per AGENTS.md". Reversing a hold means updating this table first, then applying the Patching Protocol.
+
+| On hold | MVP does instead | Note |
+|---|---|---|
+| Animations / motion design | Platform-default transitions only | SSDL `ANIMATION` section stays unused |
+| Per-screen analytics | Crash reporting only | No event taxonomy; no `ANALYTICS` sections in screen specs |
+| i18n / localization | English copy only | Centralize all user-facing strings in one module from day one so this stays cheap to reverse |
+| Dark mode / theming | Light theme only | Status colours stay on design-system theme tokens (`05` §12) |
+| Biometric login / remember-me | Phone + OTP via Cognito, nothing more | — |
+| Real-time transport (WebSocket, polling) | FCM-push-triggered refresh (OP-24) + pull-to-refresh + 409 auto-refresh | Clarification resolved in `06-completeness-sweep.md` |
+| Tablet / landscape layouts | Portrait phone only | — |
+| Designed cache-TTL policy | Refetch-on-focus with data-library defaults | No custom TTL matrix |
+
+**Settings/About screen: explicitly undecided** — an open product question, not a hold. Neither add one nor document its exclusion
+until the decision lands; reviews may legitimately surface it as open.
+
+---
+
 ## Required Working Loop
 
 1. **Check `git status`** — avoid overwriting user changes.

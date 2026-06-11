@@ -189,7 +189,7 @@ The following gaps from the initial sweep were resolved by updating the source d
 
 **[GAP: Sec 7 - No explicit "View My Order (Customer)" operation documented]** OP-01 covers creation, but there is no OP entry for "customer reads their order list." The `GET /orders/pending` endpoint is outlet-only; there is no `GET /orders/my` endpoint. [INFERRED: customers access orders via `GET /orders/{id}` with per-order grants. There is no paginated customer order history endpoint in MVP.] Resolve: confirm with backend team whether customer order history list is post-MVP or accessible through a different mechanism.
 
-**[GAP: Sec 6 - Offline/push notification behavior not specified]** The source docs do not specify push notification payload structure or whether APNs/FCM token registration is part of the MVP API. The notification system uses Postgres outbox + workers — no push gateway integration documented. Resolve: [NEEDS CLARIFICATION: how does the mobile app receive real-time delivery task and order status updates? Polling? WebSocket? Push gateway?]
+**[RESOLVED — was gap: Sec 6 offline/push notification behavior]** FCM integration is now documented: payload shape + notification→deep-link table (`05` §10), token register/refresh/unregister and push-triggered refresh (`04` OP-23–OP-25). Real-time updates reach the app exclusively via FCM push → refresh, plus pull-to-refresh and 409-driven auto-refresh. Polling and WebSocket transports are deliberately on hold per the MVP Scope Holds rule in `AGENTS.md`.
 
 ---
 
