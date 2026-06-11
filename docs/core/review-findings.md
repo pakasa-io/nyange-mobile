@@ -11,13 +11,13 @@
 |---|---|---|---|
 | R1 | ~~**HIGH**~~ ✅ RESOLVED | Delivery address visibility contradiction (ASSIGNED vs PICKED_UP) — resolved with Option A: address visible from ASSIGNED. Moved `orders.read` grant from pickup-order.yml to assign-delivery-task.yml. Updated §9 and address access note in 05. | 02, 05, fulfill/workflows |
 | R2 | ~~**HIGH**~~ ✅ RESOLVED | Screen ownership table expanded to all 52 screens | 05 |
-| R3 | ~~**HIGH**~~ ✅ RESOLVED | Screen #15b now has ownership row (R2), §11 UI state entry, and §12 state transitions | 05 |
+| R3 | ~~**HIGH**~~ ✅ RESOLVED | Screen #51 now has ownership row (R2), §11 UI state entry, and §12 state transitions | 05 |
 | R4 | ~~**HIGH**~~ ✅ RESOLVED | Staff screens now in ownership (R2), navigation map, and §11 cross-references | 05 |
-| R5 | ~~**HIGH**~~ ✅ RESOLVED | Added `GET /delivery/tasks/my/summary` endpoint to fulfillment/openapi.yml. Screen #15b updated to reference it. | 05, fulfill/openapi.yml |
+| R5 | ~~**HIGH**~~ ✅ RESOLVED | Added `GET /delivery/tasks/my/summary` endpoint to fulfillment/openapi.yml. Screen #51 updated to reference it. | 05, fulfill/openapi.yml |
 | R6 | ~~**MEDIUM**~~ ✅ RESOLVED | Added `fulfillment.custody.reconcile` to both outlet-operator-seller and cash-supervisor recipes. Updated all references across 6 files. | 02, 03, 04, 05, recipes.yml |
 | R7 | ~~**MEDIUM**~~ ✅ RESOLVED | All 3 `[INFERRED]` markers validated and replaced: navigation now cites §9/ownership validation; screen #25 backed by cash ledger; color conventions documented as standard traffic-light mapping | 05 |
 | R8 | ~~**MEDIUM**~~ ✅ RESOLVED | Added WF-18 through WF-42 — 25 new workflow entries covering all screens. 42 total workflows. | 02 |
-| R9 | **MEDIUM** | Non-integer screen numbering (#15b, #24b) creates maintenance risk | 05 |
+| R9 | ~~**MEDIUM**~~ ✅ RESOLVED | Renumbered #15b→#51, #24b→#52 across all 7 files | 02, 03, 04, 05, sweep, findings, plan |
 | R10 | **MEDIUM** | Outlet Switcher has no screen number but is referenced as a component | 05 |
 | R11 | **LOW** | Inline design tables for #49/#50 leak into screen-inventory grep patterns | 05 |
 | R12 | **LOW** | `Cash Receipts List` (#25) marked `[INFERRED]` — no API endpoint confirmed | 05, 03 |
@@ -65,21 +65,21 @@ The "Screen Ownership (actor access)" table (`05-screens-states-transitions.md` 
 | Permission Grants List, Grant Permission, Effective Permissions | 46, 47, 48 |
 | Staff Onboarding, Staff Offboard | 49, 50 |
 
-Additionally, the ownership table groups distinct screens together ("Task Queue / Detail" covers #15, #15b, #16, #17 — four screens with different actors and permissions). This makes it impossible to verify individual screen access.
+Additionally, the ownership table groups distinct screens together ("Task Queue / Detail" covers #15, #51, #16, #17 — four screens with different actors and permissions). This makes it impossible to verify individual screen access.
 
 **Fix:** Expand the ownership table to list every screen individually, or at minimum, add rows for the 15+ missing screen groups.
 
 ---
 
-### R3: Screen #15b (My Tasks) orphaned
+### R3: Screen #51 (My Tasks) orphaned
 
-Screen #15b appears in the inventory table with a purpose description but is absent from:
-- Screen ownership table (no row for "My Tasks" — only "Task Queue / Detail" which doesn't distinguish #15 from #15b)
+Screen #51 appears in the inventory table with a purpose description but is absent from:
+- Screen ownership table (no row for "My Tasks" — only "Task Queue / Detail" which doesn't distinguish #15 from #51)
 - UI state catalog (§11 — no "My Tasks" section)
 - State transition catalog (§12 — no transitions for the My Tasks screen itself)
 - Navigation map (only "Task Queue" is shown)
 
-The only references to #15b are: (1) the inventory table row, (2) the purpose description mentioning aggregate stats. An implementer building this screen has no specification for its states, transitions, or which actors can access it.
+The only references to #51 are: (1) the inventory table row, (2) the purpose description mentioning aggregate stats. An implementer building this screen has no specification for its states, transitions, or which actors can access it.
 
 ---
 
@@ -92,9 +92,9 @@ Screens #49 and #50 were added with detailed inline flow designs but:
 
 ---
 
-### R5: Screen #15b aggregate stats depend on undocumented API
+### R5: Screen #51 aggregate stats depend on undocumented API
 
-Screen #15b's description states: "Header shows aggregate stats: task count by status, total cash collected, total empties collected." This requires either:
+Screen #51's description states: "Header shows aggregate stats: task count by status, total cash collected, total empties collected." This requires either:
 - A new API response shape from `GET /delivery/tasks/my` that includes `cash_amount` and `swaps.count` per COMPLETED task, OR
 - A separate aggregate endpoint
 
@@ -139,14 +139,14 @@ Each `[INFERRED]` marker should have a resolution plan: validate against source 
 
 ---
 
-### R9: Non-integer screen numbering (#15b, #24b)
+### R9: Non-integer screen numbering (#51, #52)
 
-Screens #15b (My Tasks) and #24b (Walk-In Sale History) use fractional numbering. This creates maintenance risk:
+Screens #51 (My Tasks) and #52 (Walk-In Sale History) use fractional numbering. This creates maintenance risk:
 - Adding a new screen between #15 and #16 requires #15c or renumbering
 - Tooling that parses screen numbers (linters, validators, code generators) must handle non-integer suffixes
 - The convention is undocumented — are new screens always appended as integers? Or is `b` reserved for "variant of previous screen"?
 
-**Recommendation:** Renumber to integers. #15b → #51 (My Tasks), #24b → #52 (Walk-In Sale History). Or document the `b` convention explicitly: "`b` suffix indicates a screen that is a companion/variant of the preceding integer screen."
+**Recommendation:** Renumber to integers. #51 → #51 (My Tasks), #52 → #52 (Walk-In Sale History). Or document the `b` convention explicitly: "`b` suffix indicates a screen that is a companion/variant of the preceding integer screen."
 
 ---
 

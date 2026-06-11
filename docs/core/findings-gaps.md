@@ -190,12 +190,12 @@
 
 **What the source describes:** Agents self-assign tasks, pick up cylinders, deliver, collect cash, and return empties. Each step is an individual API call on a specific task. There is no "agent shift summary" or aggregate view.
 
-**What core docs cover:** Task Queue (#15), My Tasks (#15b), Task Detail (#16), Pickup Confirmation (#17), Complete Delivery (#18), Delivery Failure (#19). All are single-task views. There is no aggregate screen showing: "You have 3 active tasks. 2 picked up, 1 assigned. Cash collected so far: 85,000 TZS. Empties collected: 4."
+**What core docs cover:** Task Queue (#15), My Tasks (#51), Task Detail (#16), Pickup Confirmation (#17), Complete Delivery (#18), Delivery Failure (#19). All are single-task views. There is no aggregate screen showing: "You have 3 active tasks. 2 picked up, 1 assigned. Cash collected so far: 85,000 TZS. Empties collected: 4."
 
 **Mobile impact:** An agent with 5 active deliveries has no way to see their overall shift status. They must tap into each task individually to check progress. Between deliveries, they have no running cash total — they discover the total only when submitting the cash report at end of shift. They cannot prioritise tasks by proximity or status without opening each one.
 
 **Recommended fix:**
-1. Enhance the **My Tasks screen (#15b)** to show aggregate stats at the top: task count by status, total cash collected, total empties collected. Derive these from the task list response (each task includes its cash and swap data).
+1. Enhance the **My Tasks screen (#51)** to show aggregate stats at the top: task count by status, total cash collected, total empties collected. Derive these from the task list response (each task includes its cash and swap data).
 2. Add a **"My Route" map view** (optional enhancement) showing task delivery addresses on a map with status badges.
 3. Add per-task inline stats on the task list: cash amount, empty count, delivery address preview — so agents can scan without opening each detail.
 

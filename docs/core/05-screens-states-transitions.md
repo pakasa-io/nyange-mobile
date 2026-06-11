@@ -158,7 +158,7 @@
 | 13 | **Claimed Orders** | Outlet: outlet's CLAIMED/READY orders | OnlineOrder |
 | 14 | **Claimed Order Detail** | Full order + delivery address + Mark Ready + Cancel Claim | OnlineOrder, OrderClaim |
 | 15 | **Ready Task Queue** | Delivery agent: READY_FOR_PICKUP unassigned tasks | DeliveryTask |
-| 15b | **My Tasks (In-Progress)** | Delivery agent: ASSIGNED + PICKED_UP tasks via `GET /delivery/tasks/my`. Header loads aggregate summary via `GET /delivery/tasks/my/summary`. | DeliveryTask |
+| 51 | **My Tasks (In-Progress)** | Delivery agent: ASSIGNED + PICKED_UP tasks via `GET /delivery/tasks/my`. Header loads aggregate summary via `GET /delivery/tasks/my/summary`. | DeliveryTask |
 | 16 | **Task Detail** | Delivery agent: single task with order info and actions | DeliveryTask |
 | 17 | **Pickup Confirmation** | Delivery agent confirms physical pickup | DeliveryTask → pickup |
 | 18 | **Complete Delivery** | Agent: COD ack + swap entry form | CompleteDeliveryCommand |
@@ -168,7 +168,7 @@
 | 22 | **Inventory — Stock Levels** | Outlet: lots by vendor/size/condition | InventoryLot |
 | 23 | **Inventory — Movement History** | Outlet: append-only movement ledger | InventoryMovement |
 | 24 | **Stock Adjustment** | Outlet: delta + reason code form | StockAdjustment |
-| 24b | **Walk-In Sale History** | Outlet: paginated sales list via `GET /outlets/{id}/walk-in-sales` | WalkInSale |
+| 52 | **Walk-In Sale History** | Outlet: paginated sales list via `GET /outlets/{id}/walk-in-sales` | WalkInSale |
 | 25 | **Cash Receipts List** | Outlet/agent's receipts derived from cash ledger entries (`GET /outlets/{id}/cash-ledger`) | CashReceipt |
 | 26 | **Cash Receipt Detail** | Single receipt | CashReceipt |
 | 27 | **Cash Report — New** | Agent: select RECORDED receipts to submit | CashReport |
@@ -318,7 +318,7 @@ Persistent NavBar component for users with grants on >1 outlet. Replaces screen 
 | 13 | Claimed Orders | — | ✓ | — | — | — | — | — |
 | 14 | Claimed Order Detail | — | ✓ | — | — | — | — | — |
 | 15 | Ready Task Queue | — | — | ✓ | — | — | — | — |
-| 15b | My Tasks (In-Progress) | — | — | ✓ | — | — | — | — |
+| 51 | My Tasks (In-Progress) | — | — | ✓ | — | — | — | — |
 | 16 | Task Detail | — | — | ✓ | — | — | — | — |
 | 17 | Pickup Confirmation | — | — | ✓ | — | — | — | — |
 | 18 | Complete Delivery | — | — | ✓ | — | — | — | — |
@@ -328,7 +328,7 @@ Persistent NavBar component for users with grants on >1 outlet. Replaces screen 
 | 22 | Inventory — Stock Levels | — | ✓ | — | — | — | — | — |
 | 23 | Inventory — Movement History | — | ✓ | — | — | — | — | — |
 | 24 | Stock Adjustment | — | ✓ | — | — | — | — | — |
-| 24b | Walk-In Sale History | — | ✓ | — | — | — | — | — |
+| 52 | Walk-In Sale History | — | ✓ | — | — | — | — | — |
 | 25 | Cash Receipts List | — | ✓ | ✓ (own) | ✓ | — | — | — |
 | 26 | Cash Receipt Detail | — | ✓ | ✓ (own) | ✓ | — | — | — |
 | 27 | Cash Report — New | — | — | ✓ | — | — | — | — |
@@ -412,7 +412,7 @@ Persistent NavBar component for users with grants on >1 outlet. Replaces screen 
 - **Populated:** Task cards with outlet, order reference, creation time. "Assign" or "Pickup" button.
 - **OUTLET_NOT_ACTIVE:** Banner warning.
 
-## My Tasks — In-Progress (Screen #15b)
+## My Tasks — In-Progress (Screen #51)
 - **@loading:** Skeleton list with placeholder stat cards in header.
 - **@empty:** "No active tasks. Visit the Task Queue to pick up deliveries."
 - **@populated:** Task cards for ASSIGNED and PICKED_UP tasks. Header shows three aggregate stats loaded from `GET /delivery/tasks/my/summary`: task count by status, total COD cash collected, total empty cylinders returned. Stats auto-refresh on pull-to-refresh and app foreground.
@@ -728,7 +728,7 @@ Persistent NavBar component for users with grants on >1 outlet. Replaces screen 
 | `@empty` | (terminal, read-only) |
 | `@success` | (terminal, auto-dismiss after 3s) |
 
-## My Tasks — In-Progress (Screen #15b) — UI State Transitions
+## My Tasks — In-Progress (Screen #51) — UI State Transitions
 
 | Transition | Trigger |
 |---|---|

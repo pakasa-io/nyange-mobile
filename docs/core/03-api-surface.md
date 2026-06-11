@@ -272,7 +272,7 @@
 **UX contract:** Use this as the primary "My Tasks" / in-progress screen. Call on foreground and after pickup/assign actions.
 
 ### `GET /v1/delivery/tasks/my/summary`
-**Purpose:** Aggregate summary of the delivery agent's tasks — counts by status, total cash collected, total empties returned. Designed for the My Tasks (#15b) header stats.
+**Purpose:** Aggregate summary of the delivery agent's tasks — counts by status, total cash collected, total empties returned. Designed for the My Tasks (#51) header stats.
 **Auth:** `fulfillment.my_tasks.read` on `User:self` (same action as list endpoint)
 **Response:** `DeliveryTaskSummary` — non-paginated, single object.
 

@@ -811,7 +811,7 @@ There are no role transitions in the traditional sense — capability changes ar
 
 **Sequence:**
 1. Client calls `GET /outlets/{outlet_id}/walk-in-sales` (paginated, cursor; newest-first).
-   UI: Walk-In Sale History (Screen #24b) — list with sale_no, date, total, payment status.
+   UI: Walk-In Sale History (Screen #52) — list with sale_no, date, total, payment status.
 
 **Failure modes:**
 - Empty state: "No walk-in sales recorded."
@@ -856,7 +856,7 @@ There are no role transitions in the traditional sense — capability changes ar
 **Sequence:**
 1. Client calls `GET /delivery/tasks/my` (paginated, cursor; returns ASSIGNED and PICKED_UP tasks).
 2. Client calls `GET /delivery/tasks/my/summary`.
-   UI: My Tasks — In-Progress (Screen #15b) — header with aggregate stats (task count by status, total cash collected, total empties returned). Task cards for ASSIGNED + PICKED_UP tasks.
+   UI: My Tasks — In-Progress (Screen #51) — header with aggregate stats (task count by status, total cash collected, total empties returned). Task cards for ASSIGNED + PICKED_UP tasks.
 3. User taps a task.
    UI: Task Detail (Screen #16) — links to WF-06 (Self-Assign & Pick Up), WF-07 (Complete Delivery), WF-08 (Fail Delivery).
 4. Pull-to-refresh or app foreground triggers reload of both endpoints.

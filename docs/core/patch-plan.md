@@ -98,12 +98,12 @@ Also fix actor assignment for Screen #32: change owner from "Cash Supervisor onl
 
 ### Phase A3: Delivery agent mid-route state (GAP-09) — 0.5h
 
-**File:** `docs/core/05-screens-states-transitions.md` §10 (Screen Inventory — Screen #15b My Tasks)
+**File:** `docs/core/05-screens-states-transitions.md` §10 (Screen Inventory — Screen #51 My Tasks)
 
-Enhance the My Tasks (#15b) screen description to include aggregate header stats:
+Enhance the My Tasks (#51) screen description to include aggregate header stats:
 
 ```
-Screen #15b — My Tasks (In-Progress):
+Screen #51 — My Tasks (In-Progress):
   Header section shows three Stat components above the task list:
     - Task summary: "X tasks — Y assigned, Z in progress"
     - Cash collected: total COD cash from COMPLETED deliveries in current session
@@ -118,7 +118,7 @@ Screen #15b — My Tasks (In-Progress):
   The header is visible whenever tasks.length > 0 and hides when empty.
 ```
 
-**Verify:** `grep 'cash collected\|empties collected\|tasks.summary' 05-screens-states-transitions.md` returns matches in the Screen #15b entry.
+**Verify:** `grep 'cash collected\|empties collected\|tasks.summary' 05-screens-states-transitions.md` returns matches in the Screen #51 entry.
 
 ### Phase A4: Operational flows & error UX (GAP-04, GAP-11, GAP-12, GAP-13) — 1h
 
@@ -363,9 +363,9 @@ Update the Navigation Map in §10. For each of the following outlet-scoped scree
 |---|---|
 | Pending Pool | Pending Order Pool (#11), Pending Order Preview (#12) |
 | Claimed Orders | Claimed Orders (#13), Claimed Order Detail (#14) |
-| Inventory | Inventory Stock Levels (#22), Inventory Movement History (#23), Stock Adjustment (#24), Walk-In Sale (#20), Walk-In Sale History (#24b) |
+| Inventory | Inventory Stock Levels (#22), Inventory Movement History (#23), Stock Adjustment (#24), Walk-In Sale (#20), Walk-In Sale History (#52) |
 | Cash | Cash Receipts List (#25), Cash Receipt Detail (#26), Cash Ledger (#31) |
-| Task Queue | Ready Task Queue (#15), My Tasks (#15b), Task Detail (#16), Pickup Confirmation (#17), Complete Delivery (#18), Delivery Failure (#19) |
+| Task Queue | Ready Task Queue (#15), My Tasks (#51), Task Detail (#16), Pickup Confirmation (#17), Complete Delivery (#18), Delivery Failure (#19) |
 | Cash Reports | Cash Reports List (#29), Cash Report New (#27), Cash Report Submitted (#28), Cash Report Accept (#30), Reconcile Empty Returns (#32) |
 
 Add the outlet switcher component description to §10 (see Workstream A2 for the full specification — this is the cross-reference placement):
@@ -410,7 +410,7 @@ Reconcile Empty Returns (#32):
 |---|---|---|---|---|---|
 | 1 | **A1** | 15, 16 | — | 1h | grep for new state names in §11 |
 | 2 | **A2** | 07, 08, 10 | — | 1.5h | grep for "Outlet Switcher", "First-run behavior", "Notification Deep-Link" |
-| 3 | **A3** | 09 | — | 0.5h | grep for "cash collected" + "empties collected" in screen #15b entry |
+| 3 | **A3** | 09 | — | 0.5h | grep for "cash collected" + "empties collected" in screen #51 entry |
 | 4 | **A4** | 04, 11, 12, 13 | — | 1h | grep for "close_blocker_check", "claim_conflict", "offline indicator", "Available.*Total" |
 | 5 | **A5** | 06, 14 | — | 0.5h | grep for "sizes are loaded from", "profile completion interstitial" |
 | 6 | **C1** | 01, 03 | A2 (actor flow context) | 1h | grep for "Staff Onboarding" + "Staff Offboard" in §10 |
@@ -434,4 +434,4 @@ These gap resolutions are fully documented in the core docs (Workstreams A and C
 | GAP-01 | Staff Onboarding wizard (#49) | C1 — inline design + flow + states + API refs |
 | GAP-03 | Staff Offboard (#50) | C1 — inline design + flow + states + API refs |
 
-**Backlog (LOW priority, post-MVP):** GAP-11, GAP-12, GAP-13, GAP-14 are addressed in core docs (A4, A5) with state/flow documentation. Full implementation can be deferred. GAP-09 is fully addressed in A3 and ready for implementation as part of the My Tasks (#15b) screen build.
+**Backlog (LOW priority, post-MVP):** GAP-11, GAP-12, GAP-13, GAP-14 are addressed in core docs (A4, A5) with state/flow documentation. Full implementation can be deferred. GAP-09 is fully addressed in A3 and ready for implementation as part of the My Tasks (#51) screen build.
