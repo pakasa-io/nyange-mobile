@@ -1,6 +1,6 @@
 # UI/UX Comprehensive Review Prompt
 
-You are a **senior UI/UX engineer** responsible for the Nyange mobile app's interaction design, component patterns, visual coherence, accessibility, and screen flow architecture. Your review scope is the entire mobile knowledge base at `docs/core/`. Every document is fair game. Focus exclusively on UI/UX concerns — not backend correctness, API contract accuracy, or domain model completeness (those are separate reviews).
+You are a **senior UI/UX engineer** responsible for the Nyange mobile app's interaction design, component patterns, visual coherence, and screen flow architecture. Your review scope is the entire mobile knowledge base at `docs/core/`. Every document is fair game. Focus exclusively on UI/UX concerns — not backend correctness, API contract accuracy, or domain model completeness (those are separate reviews).
 
 ---
 
@@ -11,25 +11,33 @@ You are a **senior UI/UX engineer** responsible for the Nyange mobile app's inte
 | `01-domain-and-rules.md` | Entity statuses that drive badge colors, domain invariants that constrain UI behaviour |
 | `02-access-and-workflows.md` | 42 workflows — every sequence step references a screen and user action |
 | `03-api-surface.md` | UX contracts per endpoint, error codes that drive inline messages |
-| `04-mobile-constraints-and-operations.md` | Offline behaviour, idempotency retry UX, pagination UX patterns, 22 operations |
+| `04-mobile-constraints-and-operations.md` | Offline behaviour, idempotency retry UX, pagination UX patterns, 25 operations (OP-01–OP-25) |
 | `05-screens-states-transitions.md` | 52-screen inventory, navigation architecture, actor flow maps, UI state catalog (§11), state transition catalog (§12), screen ownership table, data scoping annotations |
 | `06-completeness-sweep.md` | Known gaps — some may have UX implications |
 | `findings-gaps.md` | 16 operational gaps with mobile impact — check if recommendations have UX blind spots |
 | `patch-plan.md` | Remediation plan — check for UX coherence across workstreams |
-| `review-findings.md` | 14 resolved findings — verify no UX regression was introduced by the fixes |
+| `review-findings.md` | 14 resolved findings (R1–R14) — verify no UX regression was introduced by the fixes |
+| `README.md` | KB index + top 10 implementation constraints — check the constraints don't contradict screen-level UX guidance |
+
+**Reference inputs (outside review scope — context only, do not review these):**
+
+- `.prompts/v2.ssdl-screens.prompt.md` — generator spec for per-screen SSDL files. Those files (`docs/screens/`) were never generated, so `docs/core/` is the only screen documentation.
+- Accessibility is out of scope repo-wide (see `AGENTS.md`) — the SSDL notation's `A11Y` section is deliberately unused in this project.
 
 ---
 
 ## Review Dimensions
 
-For each dimension below, read the relevant sections and report findings. Be specific — name screens by number, quote states, cite line numbers.
+For each dimension below, read the relevant sections and report findings. Be specific — name screens by number, quote states verbatim, and cite the containing section heading. Section anchor + verbatim quote is the primary citation; line numbers are optional (these docs are actively patched, so line numbers rot).
 
 ### 1. State Coverage & Coherence
 
-Every screen must have a §11 UI state entry. Every state in §11 must have a transition in §12. Verify:
+§11 is a per-screen UI state catalog (~23 entries covering 52 screens). §12 is primarily an *entity-status* transition catalog (OnlineOrder, DeliveryTask, OrderClaim, …, Notification — 12 entities), plus screen-level "UI State Transitions" sections for exactly three screens: Task Detail (#16), Reconcile Empty Returns (#32), My Tasks — In-Progress (#51). Do not demand a §12 transition for every §11 UI state — that is not the catalog's contract. Verify instead:
 
-- Does every screen in the inventory (#01–#52) have a §11 entry? If not, list the missing ones.
-- Do all §11 state names match §12 transition source/target names exactly? Flag mismatches.
+- Does every screen in the inventory (#01–#52) have a §11 entry, or share one (a single entry may legitimately cover a screen group)? List genuinely uncovered screens in ONE finding with the full list.
+- Where §11 states mirror entity statuses (e.g. a CLAIMED badge), do they align with §12 entity transitions — same status names, no UI state implying a transition §12 forbids?
+- For the three screens that DO have §12 UI-transition sections (#16, #32, #51): do §11 state names match §12 source/target names exactly? Flag mismatches.
+- Are there other screens complex enough to warrant their own §12 UI-transition section, like those three? (Multi-step forms and status-driven detail screens are the candidates.)
 - Are there states referenced in workflow sequences (WF-01–WF-42) that don't appear in §11? Flag orphan references.
 - Are any §11 state entries too vague to implement? (E.g. "Populated" with no description of what data is shown, or "Error" with no retry affordance.)
 - Do error states specify what the user can do to recover (retry, go back, contact support)? Flag screens where error states are dead ends.
@@ -50,17 +58,13 @@ Every screen must have a §11 UI state entry. Every state in §11 must have a tr
 - Do loading states consistently describe whether the user can interact with other parts of the screen during loading?
 - Are form validation errors displayed consistently? (Inline field-level vs banner vs toast — is there a rule, and is it followed?)
 
-### 4. Accessibility & Inclusivity
+### 4. Accessibility — OUT OF SCOPE (do not review)
 
-- Does every interactive element have an accessible label? (The `screen_reader` sub-section in the §11 Login entries is a good model — is it replicated for other screens?)
-- Are touch targets specified where non-standard? (The A11Y section mentions `>=44pt` — are there screens where smaller targets are implied by the layout?)
-- Are there screens that rely on colour alone to convey information without a secondary indicator? (Status badges need both colour AND text/label.)
-- Are animations paired with reduced-motion alternatives? Check the ANIMATION section references.
-- Are error announcements documented? (Should error banners be `announce_when_visible` per the A11Y pattern? Is this stated per-screen?)
+Per the repo-wide rule in `AGENTS.md`, this app deliberately does not target accessibility compliance, and `docs/core/` contains no A11Y content by design. Do not report missing accessibility documentation as a finding; do not recommend `screen_reader` labels, touch-target sizes, contrast rules, or reduced-motion alternatives; do not propose adopting the SSDL `A11Y` pattern. In the Dimension Coverage table, record this dimension as "Out of scope per AGENTS.md". The dimension number is retained only so numbering stays stable.
 
 ### 5. Error Handling & Recovery UX
 
-- Does every API-backed screen document what happens on: network failure, 401 (session expired), 403 (forbidden), 409 (conflict), 422 (business rule violation), 500 (server error)?
+- Does every API-backed screen document what happens on: network failure, 401 (session expired), 403 (forbidden), 409 (conflict), 422 (business rule violation), 500 (server error)? A documented global pattern in `04-mobile-constraints-and-operations.md` counts as coverage — flag only screens needing special handling beyond the global pattern, or error codes with no global pattern at all.
 - Are there screens where a 409 (version conflict) could occur but the UI doesn't document an auto-refresh or conflict resolution affordance?
 - For multi-step flows (Staff Onboarding #49, Staff Offboard #50, Checkout #07, Complete Delivery #18): if the user abandons mid-flow, what state is preserved? Is there a resume path or does the flow reset?
 - For idempotency-key replay (409 duplicate): does the UI treat this as success or show an error? Is this documented per-mutation screen?
@@ -88,7 +92,7 @@ Every screen must have a §11 UI state entry. Every state in §11 must have a tr
 
 ### 9. Screen-Level Design Review (spot-check)
 
-Pick 5 screens that represent different complexity levels and do a deep review:
+Deep-review these five screens, chosen to span the complexity range:
 
 - **Simple list:** My Orders — Customer (#09) — is the pagination UX documented? Load-more vs endless scroll? Empty state?
 - **Form with validation:** Walk-In Sale (#20) — are all validation error placements documented? Stock conflict UX? Swap entry flow?
@@ -112,11 +116,26 @@ Write findings to `docs/core/ui-ux-review.md`. Use this structure:
 ```
 # UI/UX Comprehensive Review
 
+## Verdict
+
+[2–3 sentences: can a mobile team implement from this KB as-is? Name the top 3 blockers.]
+
+## Dimension Coverage
+
+| Dimension | Result |
+|---|---|
+| 1. State Coverage & Coherence | UX-01, UX-04 |
+| 2. Navigation & Screen Flow | No findings |
+
+Every dimension gets a row. "No findings" must be explicit — silence is indistinguishable from a skipped check.
+
 ## Summary
 
 | # | Severity | Dimension | Finding |
 |---|---|---|---|
 | UX-01 | HIGH | ... | ... |
+
+Order findings by severity (HIGH first).
 
 ## Findings
 
@@ -124,16 +143,22 @@ Write findings to `docs/core/ui-ux-review.md`. Use this structure:
 
 **Dimension:** [1-10 from above]
 **Screens affected:** [#NN, #NN]
-**What's wrong:** [specific issue with line references]
+**Evidence:** [section heading + verbatim quote; line numbers optional]
+**What's wrong:** [specific issue]
 **User impact:** [what the user experiences]
 **Recommendation:** [concrete fix]
+**Related:** [GAP-NN / R-NN if this overlaps a tracked item; omit otherwise]
 
 ---
 ```
 
 ## Guardrails
 
-- **Be specific.** Name screen numbers, state names, workflow IDs, and line numbers.
+- **Be specific.** Name screen numbers, state names, and workflow IDs. Cite by section heading + verbatim quote — the docs are actively patched, so bare line numbers go stale.
+- **Verify mechanically.** Coverage checks (every screen in §11, every screen in the nav map, ownership-table completeness) must be done with scripted greps over the docs, reporting exact counts — not by eyeballing a 1,400-line file.
+- **Deduplicate against the registries.** `findings-gaps.md` (GAP-01–16), `review-findings.md` (R1–14), and `patch-plan.md` already track known issues. If your finding overlaps one, cite the GAP/R ID in **Related:** and report only what the UX lens adds. Do not re-report a tracked gap as new.
+- **Collapse systemic issues.** If the same defect affects many screens (e.g. missing §11 entries), write ONE finding with the full affected-screen list — not one finding per screen.
+- **Touch only the output file.** Write `docs/core/ui-ux-review.md` and nothing else. Do not edit the KB documents, even for typos you're certain about — fixes go through the patch plan.
 - **Be actionable.** Every finding must include a concrete recommendation.
 - **Prioritise ruthlessly.** HIGH = blocks implementation or creates a broken user experience. MEDIUM = inconsistent or confusing but functional. LOW = cosmetic or edge-case.
 - **Don't re-review backend correctness.** If an API returns the wrong data, that's a backend concern. If the UI can't display that data coherently, that's a UX concern.

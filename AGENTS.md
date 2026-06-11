@@ -9,6 +9,41 @@ and applied there too — before the task is considered done.
 
 ---
 
+## Repo-Wide Rule: Accessibility (A11Y) Is Out of Scope
+
+This app deliberately does **not** target accessibility compliance. That is a product decision, not an oversight or a gap. The rule
+applies to every file in this repo and to all agent work — docs, screen specs, prompts, reviews, and future app code.
+
+- **Do not add accessibility content anywhere.** No `A11Y` sections, `screen_reader` labels, `announce_when_visible` behaviours,
+  focus-order specs, touch-target (`>=44pt`) or contrast (WCAG) requirements, or reduced-motion alternatives — in `docs/core/`,
+  `docs/screens/`, prompts, or code.
+- **Do not flag missing accessibility as a gap or finding.** Reviews, sweeps, and coverage tables record it as
+  "out of scope per AGENTS.md", nothing more.
+- **Do not strip platform defaults.** Whatever accessibility behaviour UI frameworks emit by default may remain; just do not
+  specify, extend, or document it.
+- The SSDL notation (`.specs/ssdl/`) defines an `A11Y` section and its example (`examples/login.ssdl`) demonstrates it. Those files
+  document the notation, not this project — leave them as they are, and do not use that section in generated screen specs.
+- Reversing this decision requires updating this section first, then reintroducing A11Y via the Patching Protocol.
+
+---
+
+## Required Working Loop
+
+1. **Check `git status`** — avoid overwriting user changes.
+2. **Read `docs/core/README.md`** — orient on the knowledge base structure and the system summary before touching any file.
+3. **For system-model changes, read the relevant backend source files in `../nyange/docs/` first** — this establishes the canonical
+   vocabulary before you write anything. Field names, status values, event names, and Cedar action IDs are set by the backend; do
+   not invent them from the mobile side.
+4. **Make the smallest change that satisfies the request** and preserves consistency with the backend source of truth.
+5. **For screen-level work, read the relevant `docs/screens/` SSDL file alongside `05-screens-states-transitions.md`** before
+   editing — screen specs must not introduce state transitions, permission gates, or API calls that are not already documented in
+   `docs/core/`.
+6. **After any structural change** (new entity, new operation, new screen added or removed), update
+   `docs/core/06-completeness-sweep.md` to keep the coverage tables current.
+7. **Apply cross-repo sync** per the protocol below whenever the change touches system-model content.
+
+---
+
 ## Cross-Repo Doc Sync: Mobile ↔ Backend
 
 ### What requires backend sync
@@ -23,8 +58,10 @@ corresponding backend files must also be patched.
 | `03-api-surface.md` — endpoint shapes, request/response fields, error codes, UX contracts | `04-modules/*/openapi.yml`, `02-engineering/api-standards.yml`, `02-engineering/error-catalog.yml` |
 | `04-mobile-constraints-and-operations.md` — **system-behaviour content only**: idempotency rules, pagination contracts, rate-limit headers, operation catalog entries, entity operation matrix | `02-engineering/idempotency-and-concurrency.yml`, `02-engineering/request-guardrails.yml`, `04-modules/*/openapi.yml` |
 | `05-screens-states-transitions.md` — **state/transition content only**: state transition catalog (Section 12), entity lifecycle steps | `04-modules/*/state-catalog.yml`, `04-modules/*/state-transitions.yml`, `04-modules/*/lifecycles.yml` |
+| `06-completeness-sweep.md` — entity/workflow/screen coverage tables | All files relevant to the added or removed concept (use rows above to determine which) |
 
-A single change may match multiple rows — patch all matching backend files.
+A single change may match multiple rows — patch all matching backend files. When `docs/core/` gains new files or changes scope,
+update this correspondence map.
 
 ### What does NOT require backend sync
 
@@ -32,14 +69,27 @@ The following content lives exclusively in the mobile knowledge base. Changes he
 
 - Screen inventory — screen names, layouts, component structure
 - Navigation architecture — tab bars, stack routes, deep-link paths
-- Actor flow maps (Section 9) — entry points and navigation paths between screens
+- Actor flow maps (Section 9) — **screen entry points and navigation paths only**; any permission references or workflow entry
+  conditions within Section 9 DO require backend sync if they diverge from documented Cedar grants or workflow preconditions
 - UI state patterns — loading, empty, error, and offline states; NetworkBanner; stale-data timestamps
 - Screen-level copy — button labels, placeholder text, error message wording surfaced to the user
 - Pull-to-refresh and retry UX behaviour
 - Client-side caching TTLs and refresh triggers
 - Post-MVP notes and future considerations
 
-If you are unsure whether a change is system-model or mobile-only, default to checking the backend.
+**If you are unsure whether a change is system-model or mobile-only, default to checking the backend before writing.**
+
+---
+
+## Screen Specs and `docs/core/` Relationship
+
+Screen specs under `docs/screens/` are the implementation-level surface; `docs/core/` is the authority they reference. The
+hierarchy is: backend source docs → `docs/core/` → `docs/screens/`.
+
+- A screen spec must not define a state transition not present in `05-screens-states-transitions.md` (Section 12).
+- A screen spec must not reference a Cedar action, API endpoint, or field name not documented in `docs/core/`.
+- When a screen spec is added or updated, verify that the operations it invokes are listed in `04-mobile-constraints-and-operations.md`
+  and that any new screen is recorded in the screen inventory in `05-screens-states-transitions.md`.
 
 ---
 
@@ -50,22 +100,26 @@ behaviour, no cross-file contradiction, and no ambiguity about how the system wo
 
 1. **Identify the blast radius across both repos.** Before editing anything, list every mobile section and every backend source file
    that references the changed concept. Use the table above as the starting point; do not skip files that clearly reference the
-   concept even if they are not listed.
+   concept even if they are not listed. Include `06-completeness-sweep.md` if the change adds or removes an entity, operation, or
+   screen.
 
-2. **Mobile docs first, then backend.** Since mobile docs are the derived projection, start edits here — they capture the
-   mobile-facing view of the change. Then propagate to the backend source files using the canonical vocabulary those files define.
+2. **Check backend vocabulary before writing.** Read the relevant backend source files to establish canonical terms — field names,
+   status values, event names, Cedar action IDs, precondition/postcondition language. The backend defines the vocabulary; do not
+   introduce terms from the mobile side.
 
-3. **Backend vocabulary is authoritative.** Field names, status values, event names, Cedar action IDs, and
-   precondition/postcondition statements in the backend source files are the canonical terms. The mobile docs must mirror them
-   exactly — no paraphrasing that diverges from the authoritative term.
+3. **Apply to mobile docs using canonical vocabulary.** Write the mobile doc changes using the terms established in step 2. No
+   paraphrasing that diverges from the authoritative term, no stale field names, no superseded workflow steps.
 
-4. **Eliminate contradictions.** If a file previously stated X and the change says not-X, rewrite that file completely. No
+4. **Patch backend docs if they need updating.** If the change reveals that a backend source file is also missing, wrong, or
+   incomplete, patch it now — but do not introduce new canonical terms originating from the mobile side.
+
+5. **Eliminate contradictions.** If a file previously stated X and the change says not-X, rewrite that file completely. No
    superseded statement may remain unless it is explicitly marked deprecated with a reason.
 
-5. **Resolve ambiguities explicitly.** If the change leaves a detail unspecified, decide what it should be, state the decision
+6. **Resolve ambiguities explicitly.** If the change leaves a detail unspecified, decide what it should be, state the decision
    inline, and apply it consistently across both repos. Do not leave anything open to interpretation.
 
-6. **Verify before closing.** Re-read every file you touched in both repos. If any sentence still implies the old behaviour, fix it
+7. **Verify before closing.** Re-read every file you touched in both repos. If any sentence still implies the old behaviour, fix it
    before reporting done.
 
 **Output format:** patches file by file across both repos, each with a one-line note stating what changed and why.
