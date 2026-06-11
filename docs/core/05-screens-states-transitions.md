@@ -135,7 +135,7 @@
 
 # Section 10 — Screen & Navigation Architecture
 
-> [INFERRED] from domain entities, operations, and actor flows.
+> Validated against actor flow maps (§9), screen ownership table, and first-run behaviours.
 
 ---
 
@@ -169,7 +169,7 @@
 | 23 | **Inventory — Movement History** | Outlet: append-only movement ledger | InventoryMovement |
 | 24 | **Stock Adjustment** | Outlet: delta + reason code form | StockAdjustment |
 | 24b | **Walk-In Sale History** | Outlet: paginated sales list via `GET /outlets/{id}/walk-in-sales` | WalkInSale |
-| 25 | **Cash Receipts List** | [INFERRED] Outlet/agent's receipts | CashReceipt |
+| 25 | **Cash Receipts List** | Outlet/agent's receipts derived from cash ledger entries (`GET /outlets/{id}/cash-ledger`) | CashReceipt |
 | 26 | **Cash Receipt Detail** | Single receipt | CashReceipt |
 | 27 | **Cash Report — New** | Agent: select RECORDED receipts to submit | CashReport |
 | 28 | **Cash Report — Submitted** | Agent: view submitted report | CashReport |
@@ -532,7 +532,7 @@ Persistent NavBar component for users with grants on >1 outlet. Replaces screen 
 | PENDING/CLAIMED/READY_FOR_PICKUP | CUSTOMER_CANCELLED | Customer cancels (OP-13) | "Cancelled" badge — permanent |
 
 **Terminal states:** `DELIVERED`, `CUSTOMER_CANCELLED`, `DELIVERY_FAILED` — no further transitions.
-**UI color convention:** [INFERRED] PENDING: amber; CLAIMED: blue; READY: teal; OUT_FOR_DELIVERY: purple; DELIVERED: green; CANCELLED: gray; DELIVERY_FAILED: red.
+**UI color convention:** Standard traffic-light status mapping — PENDING: amber (warning); CLAIMED: blue (info); READY: teal (queued-positive); OUT_FOR_DELIVERY: purple (in-transit); DELIVERED: green (success); CANCELLED: gray (neutral-terminal); DELIVERY_FAILED: red (error). Overridable via design system theme tokens.
 
 ---
 
