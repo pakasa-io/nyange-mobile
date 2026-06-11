@@ -896,11 +896,14 @@ There are no role transitions in the traditional sense — capability changes ar
 2. **Create vendor:** Tap "New Vendor" → Screen #41 (create mode). Fill name, brand fields. Client calls `POST /catalog/vendors` with `Idempotency-Key`. UI: Returns to vendor list, new vendor visible.
 3. **Edit vendor:** Tap vendor → Screen #41 (edit mode). Update fields. Client calls `PATCH /catalog/vendors/{vendor_id}` with `Idempotency-Key`. UI: Returns to vendor list.
 4. **Deactivate vendor:** From edit mode, toggle status to INACTIVE. `PATCH /catalog/vendors/{vendor_id}` with status INACTIVE.
+   Until product behavior lands, the backend treats the absent product table as no ACTIVE products; once the product table exists,
+   dependency/read failure fails closed and writes no vendor update.
 5. **Reactivate vendor:** From edit mode, toggle status to ACTIVE. `PATCH /catalog/vendors/{vendor_id}` with status ACTIVE.
 
 **Failure modes:**
 - `CATALOG_IN_USE` (409): Deactivating vendor with ACTIVE products blocked. UI: "Cannot deactivate. X active products still reference this vendor."
 - `CATALOG_VENDOR_EXISTS` (409): Duplicate vendor name on create. UI: "A vendor with this name already exists."
+- `SERVICE_UNAVAILABLE` (503): Product-reference check failed closed. UI: show retryable server error; keep local edit state.
 
 ---
 

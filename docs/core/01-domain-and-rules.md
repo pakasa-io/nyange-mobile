@@ -97,6 +97,7 @@
 - `name` (display name, mutable)
 - `normalized_name` (immutable, derived once at creation)
 - `status`: `ACTIVE` | `INACTIVE`
+- `version` (server-managed; starts at 1 and increments once per successful display-name or status mutation)
 
 **Relationships:** Referenced by Product, InventoryLot, swap lines.
 

@@ -72,7 +72,8 @@
 **Vendor shape:**
 ```json
 { "id": "ULID", "name": "string", "normalized_name": "string",
-  "status": "ACTIVE|INACTIVE", "created_at": "RFC3339", "updated_at": "RFC3339" }
+  "status": "ACTIVE|INACTIVE", "version": 1,
+  "created_at": "RFC3339", "updated_at": "RFC3339" }
 ```
 **UX contract:** Infinite scroll with cursor. Customer-facing product selector shows ACTIVE vendors only.
 
@@ -101,7 +102,7 @@
 { "name": "string", "status": "ACTIVE|INACTIVE" }
 ```
 **Response:** `Vendor` object.
-**Errors:** `CATALOG_IN_USE` (409) — cannot inactivate if ACTIVE products reference the vendor. `RESOURCE_NOT_FOUND` (404).
+**Errors:** `CATALOG_IN_USE` (409) — cannot inactivate if ACTIVE products reference the vendor. `RESOURCE_NOT_FOUND` (404). `SERVICE_UNAVAILABLE` (503) — product-reference check failed closed.
 **Side effects:** Inactivation hides vendor from self-service reads and blocks it from new orders/sales.
 
 ---
