@@ -126,14 +126,11 @@ Screen #51 — My Tasks (In-Progress):
 
 **GAP-04 — Outlet status lifecycle:**
 - Add to §11 for Outlet Detail Admin (#37):
-  - Close Outlet flow: `@close_blocker_check` state — checklist of blockers with inline resolution links:
-    - "X pending orders" → links to Pending Pool (#11)
-    - "Y active claims" → links to Claimed Orders (#13)
-    - "Z unreconciled cash entries" → links to Cash Ledger (#31)
-    - "Force Close" button (destructive) enabled only when the user confirms they understand remaining blockers.
+  - Close Outlet flow: `@confirm_close` state — destructive confirmation explaining that closure succeeds only when no active claims or reservations, ready/assigned/picked-up delivery tasks, unreconciled custody, unreported COD receipts, submitted cash reports, or reserved stock remain.
+  - `OUTLET_CLOSURE_BLOCKED` handling: show the returned blocker details and keep the outlet open; there is no force-close override.
   - Suspend flow: `@confirm_suspend` state — dialog: "Suspending will prevent new orders from being placed at this outlet. Existing claimed orders and in-progress deliveries remain active. Continue?"
   - Activate flow: `@confirm_activate` state — dialog: "Activating will restore normal operations for this outlet."
-  - State machine: `@active` → (tap Suspend) → `@confirm_suspend` → (confirm) → `@suspended`. `@suspended` → (tap Activate) → `@confirm_activate` → (confirm) → `@active`. `@active` → (tap Close) → `@close_blocker_check` → (tap Force Close) → `@closed`.
+  - State machine: `@active` → (tap Suspend) → `@confirm_suspend` → (confirm) → `@suspended`. `@suspended` → (tap Activate) → `@confirm_activate` → (confirm) → `@active`. `@active` → (tap Close) → `@confirm_close` → (confirm) → `@closed` only when server close-readiness checks pass.
 
 **GAP-11 — Concurrent claim conflict:**
 - Add to §11 for Pending Order Pool (#11): `@claim_conflict` state — on 409 from `POST /orders/{id}/claim`, auto-refresh the pending pool list, show a Toast: "Order #ORD-XXX was already claimed by another operator.", remove the claimed order from the visible pool.
@@ -155,7 +152,7 @@ Screen #51 — My Tasks (In-Progress):
   - `@stock_conflict` state: on 422 from stock conflict (selling reserved stock), inline error: "X cylinders of this size are reserved for online orders. Reduce quantity or choose a different size."
   - If the backend allows overselling reservations with auto-unreserve: `@confirm_oversell` state — dialog: "Selling this will release reservations for X online orders. Continue?"
 
-**Verify:** `grep 'close_blocker_check\|claim_conflict\|offline indicator\|Available.*Total'` returns matches in the target sections.
+**Verify:** `grep 'confirm_close\|claim_conflict\|offline indicator\|Available.*Total'` returns matches in the target sections.
 
 ### Phase A5: Reference data & onboarding (GAP-06, GAP-14) — 0.5h
 
@@ -411,7 +408,7 @@ Reconcile Empty Returns (#32):
 | 1 | **A1** | 15, 16 | — | 1h | grep for new state names in §11 |
 | 2 | **A2** | 07, 08, 10 | — | 1.5h | grep for "Outlet Switcher", "First-run behavior", "Notification Deep-Link" |
 | 3 | **A3** | 09 | — | 0.5h | grep for "cash collected" + "empties collected" in screen #51 entry |
-| 4 | **A4** | 04, 11, 12, 13 | — | 1h | grep for "close_blocker_check", "claim_conflict", "offline indicator", "Available.*Total" |
+| 4 | **A4** | 04, 11, 12, 13 | — | 1h | grep for "confirm_close", "claim_conflict", "offline indicator", "Available.*Total" |
 | 5 | **A5** | 06, 14 | — | 0.5h | grep for "sizes are loaded from", "profile completion interstitial" |
 | 6 | **C1** | 01, 03 | A2 (actor flow context) | 1h | grep for "Staff Onboarding" + "Staff Offboard" in §10 |
 | 7 | **C2** | 07 | A2 | 0.5h | grep count ≥6 for "Data is scoped to the currently selected outlet" |
