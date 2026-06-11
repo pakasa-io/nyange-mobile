@@ -21,8 +21,8 @@
 | R10 | ~~**MEDIUM**~~ ✅ RESOLVED | Documented as UI pattern (not a screen), states attributed to Home/Dashboard §11 | 05 |
 | R11 | ~~**LOW**~~ ✅ RESOLVED | Inline design step rows prefixed with 'Step N —' — no collision with inventory table | 05 |
 | R12 | ~~**LOW**~~ ✅ RESOLVED | Resolved by R7 — [INFERRED] replaced with cash ledger backing; verified zero [INFERRED] remain | 05 |
-| R13 | **LOW** | Navigation map doesn't include Staff Onboarding or Staff Offboard | 05 |
-| R14 | **LOW** | Home/Dashboard (#03) has no UI state catalog entry | 05 |
+| R13 | ~~**LOW**~~ ✅ RESOLVED | Resolved by R4 — both screens appear in Admin tabs, stack nav, and §11 cross-references | 05 |
+| R14 | ~~**LOW**~~ ✅ RESOLVED | Expanded Home/Dashboard §11 entry from 3 to 7 states covering first-login, permissions, outlet selection, and error | 05 |
 
 ---
 

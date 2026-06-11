@@ -377,10 +377,14 @@ Persistent NavBar component for users with grants on >1 outlet. Replaces screen 
 - **USER_NOT_ACTIVE (403):** "Your account is unavailable. Please contact support." (session not created)
 - **USER_ALIAS_CONFLICT (409):** "Phone number already associated with another account." — [NEEDS CLARIFICATION: UX for alias conflict at login — does user get partial session?]
 
-## Home / Dashboard
-- **Loading:** Skeleton cards for each role tile.
-- **Populated:** Role-contextual tiles (Pending Orders count, Task Queue count, Inventory alert, etc.) derived from available permissions.
-- **Error:** Retry button if profile load fails.
+## Home / Dashboard (Screen #03)
+- **@loading:** Skeleton cards for each role tile.
+- **@first_login:** After first login, if `display_name` is null, profile completion interstitial with required display_name field and Skip option. Skips allowed — persistent dismissible banner on subsequent loads: "Complete your profile to help delivery agents find you."
+- **@insufficient_permissions:** If `GET /authorization/effective-permissions` returns only self-service grants, dismissible banner: "You have customer access. Staff permissions are granted by your administrator."
+- **@no_outlet:** User has zero outlet grants. Home shows only non-outlet-scoped tiles (Profile, Notifications, Catalog if self-service). Outlet Switcher not rendered.
+- **@outlet_selected:** Default state when user holds ≥1 outlet grant. Role-contextual tiles rendered per actor type. Outlet Switcher visible in NavBar if `granted_outlets.length > 1`. States: `@outlet_selected` ↔ `@switching` (bottom sheet open). Selecting a different outlet reloads outlet-scoped tiles.
+- **@populated:** Role-contextual tiles (Pending Orders count, Task Queue count, Inventory alert, etc.) derived from available permissions. Tab bar rendered per actor context (§10 Navigation Map).
+- **@error:** Retry button if profile or permissions load fails.
 
 ## Pending Order Pool
 - **Loading:** Skeleton list items.
