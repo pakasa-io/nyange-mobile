@@ -1064,7 +1064,7 @@ There are no role transitions in the traditional sense — capability changes ar
 - Target user has ≥1 ACTIVE grant
 
 **Sequence (5-step flow per Screen #50 inline design, §10):**
-1. **@review — Grant Checklist:** Client calls `GET /authorization/grants?principal_user_id=<id>`. UI renders ACTIVE grants as checkboxes grouped by action category. "Select All" toggle. "X of Y grants selected."
+1. **@review — Grant Checklist:** Client calls paginated `GET /authorization/grants` and keeps ACTIVE grants whose `principal_user_id` matches the target user; the endpoint has no MVP principal filter. UI renders matching grants as checkboxes grouped by action category. "Select All" toggle. "X of Y grants selected."
 2. **@review — Delivery Agent Check:** If `GET /delivery/agent-profiles/{user_id}` returns a profile: toggle "Also deactivate delivery agent profile?" (default on). Warning: "X in-progress deliveries will complete normally."
 3. **@confirming:** Summary: "Revoking X grants from [display_name]." + delivery agent impact. Warning for SUSPENDED users: "This user is suspended. Revoking grants is still allowed." "Revoke Access" CTA (destructive).
 4. **@executing:** Batch `DELETE /authorization/grants/{policy_id}` per selected grant. Each call with unique `Idempotency-Key`. If delivery agent deactivation selected: `PATCH /delivery/agent-profiles/{user_id}` with status INACTIVE.
