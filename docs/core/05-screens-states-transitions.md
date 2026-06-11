@@ -401,7 +401,7 @@ Persistent NavBar component for users with grants on >1 outlet. Replaces screen 
 - **@active:** Outlet data displayed. Suspend and Close buttons visible.
 - **@confirm_suspend:** Dialog: "Suspending will prevent new orders from being placed at this outlet. Existing claimed orders and in-progress deliveries remain active. Continue?"
 - **@confirm_activate:** Dialog: "Activating will restore normal operations for this outlet."
-- **@close_blocker_check:** Checklist of blockers with inline resolution links: pending orders count → link to Pending Pool (#11), active claims count → link to Claimed Orders (#13), unreconciled cash count → link to Cash Ledger (#31). "Force Close" button (destructive) enabled after user acknowledges remaining blockers.
+- **@confirm_close:** Destructive confirmation that closure succeeds only when no active claims or reservations, ready/assigned/picked-up delivery tasks, unreconciled custody, unreported COD receipts, submitted cash reports, or reserved stock remain. `OUTLET_CLOSURE_BLOCKED` shows the returned blocker details.
 - **@suspended:** Outlet data displayed. Activate button visible.
 - **@closed:** Read-only outlet data. No actions available.
 
@@ -684,7 +684,7 @@ product table exists, dependency/read failure fails closed and leaves the vendor
 - SUSPENDED → ACTIVE (re-activate)
 - DRAFT/ACTIVE/SUSPENDED → CLOSED (close — requires no blockers)
 
-**Blocked at CLOSED:** All mutations. Update, activate, suspend → `OUTLET_INVALID_STATUS_TRANSITION`.
+**Blocked at CLOSED:** All mutations. Update, activate, suspend, close → `OUTLET_INVALID_STATUS_TRANSITION`.
 **Blocked at SUSPENDED:** New claims, walk-in sales, inventory adjustments, new delivery pickups. In-flight delivery completion/failure/cash reporting allowed as drain workflows.
 
 ---

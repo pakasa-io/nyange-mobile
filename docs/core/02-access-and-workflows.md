@@ -991,17 +991,13 @@ There are no role transitions in the traditional sense — capability changes ar
 
 **Sequence:**
 1. User taps "Close".
-   UI: `@close_blocker_check` (Screen #37) — checklist of blockers:
-   - "X pending orders" → link to Pending Pool (#11)
-   - "Y active claims" → link to Claimed Orders (#13)
-   - "Z unreconciled cash entries" → link to Cash Ledger (#31)
-   - "Force Close" button (destructive) enabled after user acknowledges remaining blockers.
-2. User taps "Force Close". Client calls `POST /outlets/{outlet_id}/close` with `Idempotency-Key`.
+   UI: `@confirm_close` (Screen #37) — destructive confirmation explaining that closure is allowed only when no active claims or reservations, ready/assigned/picked-up delivery tasks, unreconciled custody, unreported COD receipts, submitted cash reports, or reserved stock remain.
+2. User confirms. Client calls `POST /outlets/{outlet_id}/close` with `Idempotency-Key`.
 3. Server marks outlet CLOSED (terminal — no reactivation in MVP).
    UI: `@closed` — read-only outlet data. No actions available.
 
 **Failure modes:**
-- `OUTLET_CLOSURE_BLOCKED` (422): Unresolved blockers (enforced server-side). UI: "Cannot close. X pending orders, Y active claims, Z unreconciled cash entries must be resolved first."
+- `OUTLET_CLOSURE_BLOCKED` (409): Unresolved blockers (enforced server-side). UI: "Cannot close. Resolve the listed outlet obligations before trying again."
 
 ---
 
