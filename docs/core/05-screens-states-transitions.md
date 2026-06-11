@@ -652,6 +652,9 @@ Persistent NavBar component for users with grants on >1 outlet. Replaces screen 
 | `INACTIVE` | Hidden from self-service; usable for historical records and returned empties |
 
 **Transitions:** ACTIVE ↔ INACTIVE via `PATCH /catalog/vendors/{id}`. Inactivation blocked if ACTIVE products reference the vendor.
+Vendor `version` starts at 1 and increments once per successful display-name or status mutation; clients do not submit version
+preconditions in MVP. Until product behavior lands, the backend treats the absent product table as no ACTIVE products; once the
+product table exists, dependency/read failure fails closed and leaves the vendor unchanged.
 
 ---
 
