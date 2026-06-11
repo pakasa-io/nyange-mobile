@@ -16,7 +16,7 @@
 | R5 | ~~**HIGH**~~ ✅ RESOLVED | Added `GET /delivery/tasks/my/summary` endpoint to fulfillment/openapi.yml. Screen #15b updated to reference it. | 05, fulfill/openapi.yml |
 | R6 | ~~**MEDIUM**~~ ✅ RESOLVED | Added `fulfillment.custody.reconcile` to both outlet-operator-seller and cash-supervisor recipes. Updated all references across 6 files. | 02, 03, 04, 05, recipes.yml |
 | R7 | ~~**MEDIUM**~~ ✅ RESOLVED | All 3 `[INFERRED]` markers validated and replaced: navigation now cites §9/ownership validation; screen #25 backed by cash ledger; color conventions documented as standard traffic-light mapping | 05 |
-| R8 | **MEDIUM** | ~25 screens have no workflow entry in §3 | 02, 05 |
+| R8 | ~~**MEDIUM**~~ ✅ RESOLVED | Added WF-18 through WF-42 — 25 new workflow entries covering all screens. 42 total workflows. | 02 |
 | R9 | **MEDIUM** | Non-integer screen numbering (#15b, #24b) creates maintenance risk | 05 |
 | R10 | **MEDIUM** | Outlet Switcher has no screen number but is referenced as a component | 05 |
 | R11 | **LOW** | Inline design tables for #49/#50 leak into screen-inventory grep patterns | 05 |

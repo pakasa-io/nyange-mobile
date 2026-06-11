@@ -619,3 +619,457 @@ There are no role transitions in the traditional sense — capability changes ar
    Client generates `Idempotency-Key`.
 4. Server marks policy as `REVOKED`.
    UI: Grant removed from the list. User can no longer perform that action.
+
+---
+
+## WF-18: Authentication & First-Login Provisioning
+
+**Trigger:** User opens the app or taps "Log In" from session-expired prompt.
+**Actor:** Any visitor (no grant required for auth; self-service grants provisioned automatically)
+
+**Preconditions:**
+- Cognito user pool account exists (created outside the app by operator or bootstrap seed)
+- Device has network connectivity
+
+**Sequence:**
+1. App presents Login — Phone Entry (Screen #01).
+   UI: Phone number input with country code, "Send OTP" button.
+2. User enters phone number and taps "Send OTP".
+   Client initiates Cognito SMS OTP flow.
+3. On SMS delivery, app transitions to Login — OTP Verification (Screen #02).
+   UI: 6-digit segmented input (`OTPInput`, length 6, autocomplete one_time_code).
+4. User enters OTP code. Client completes Cognito authentication and receives access token.
+5. On the first authenticated API call (e.g. `GET /me`), server detects new `cognito_sub`:
+   - Creates ACTIVE `users` row
+   - Confirms PHONE alias if verified phone_number present (E.164 normalised)
+   - Auto-grants self-service Cedar policies: `catalog.size.read`, `catalog.vendor.read`, `catalog.product.read`, `identity.me.read`, `identity.user.update`, `orders.create`, `notifications.read`, `notifications.mark_read`, `identity.permission.read`, `fulfillment.my_tasks.read`, `notifications.device_token.register`
+   - On subsequent order creation: per-order `orders.self.read`, `orders.status.read`, `orders.customer.cancel` grants
+6. Client calls `GET /me` and `GET /authorization/effective-permissions`.
+   UI: If `display_name` is null → profile completion interstitial before Home (Screen #35). Otherwise → Home / Dashboard (Screen #03) with role-contextual tiles.
+
+**Failure modes:**
+- `USER_NOT_ACTIVE` (403): Cognito user maps to SUSPENDED or DELETED row. UI: "Your account is unavailable. Please contact support."
+- `USER_ALIAS_CONFLICT` (409): Phone already claimed by another user. UI: "This phone number is already associated with another account."
+- `AUTHENTICATION_REQUIRED` (401): Invalid or expired token during provisioning. UI: Return to Phone Entry.
+
+---
+
+## WF-19: Home / Dashboard
+
+**Trigger:** User completes login or returns from another tab/screen.
+**Actor:** Any authenticated user (no additional grant required)
+
+**Sequence:**
+1. Client calls `GET /authorization/effective-permissions`.
+2. Client resolves actor type from effective permissions:
+   - Only self-service grants → Customer tabs: [Catalog] [My Orders] [Notifications] [Profile]
+   - Has outlet-scoped grants → + Outlet Operator / Delivery Agent / Cash Supervisor tabs per §10 Navigation Map
+   - Has system-scoped grants → + Admin tabs
+3. UI: Home / Dashboard (Screen #03) renders role-contextual tile cards per resolved tab structure. If only self-service grants, dismissible banner: "You have customer access. Staff permissions are granted by your administrator."
+4. If `display_name` is null and first-login interstitial was skipped: persistent banner "Complete your profile to help delivery agents find you."
+5. If user holds grants on >1 outlet: Outlet Switcher visible in NavBar. Tap → bottom sheet listing all granted outlets. Select → reload outlet-scoped data.
+
+---
+
+## WF-20: View Notifications
+
+**Trigger:** User taps Notifications tab or receives silent FCM push.
+**Actor:** Any authenticated user (requires `notifications.read` on `User:self` — auto-granted on first login)
+
+**Sequence:**
+1. Client calls `GET /notifications/my` (paginated, cursor).
+   UI: Notifications Inbox (Screen #33) — cards sorted newest-first, unread items bold/dot.
+2. User taps a notification.
+   UI: Opens notification detail, marks read via `POST /notifications/{id}/read`.
+3. If notification has `reference_type` + `reference_id`: deep-link tap routes to target screen per the notification→screen mapping table (§10 of 05-screens-states-transitions.md).
+
+**Failure modes:**
+- Empty state: "No notifications yet."
+- Error: Retry button.
+
+---
+
+## WF-21: Edit Profile
+
+**Trigger:** User taps Profile tab → "Edit".
+**Actor:** Any authenticated user (requires `identity.user.update` on `User:self` — auto-granted on first login)
+
+**Sequence:**
+1. Client calls `GET /me`.
+   UI: My Profile (Screen #35) — display_name, phone, verified badge, status badge.
+2. User taps "Edit". UI transitions to edit mode: inline form for `display_name` and `primary_phone_e164`.
+3. User modifies fields and taps "Save".
+   Client calls `PATCH /users/{user_id}` with `Idempotency-Key`.
+4. Server updates user fields, increments `version`.
+   UI: Returns to populated view with updated data.
+
+**Failure modes:**
+- `RESOURCE_VERSION_CONFLICT` (409): Profile updated by another session. UI: "Profile updated by another session. Please refresh."
+- `VALIDATION_FAILED` (400): Invalid phone format. UI: Highlight field.
+
+---
+
+## WF-22: View Effective Permissions
+
+**Trigger:** User navigates to Effective Permissions screen (self-service view).
+**Actor:** Any authenticated user (requires `identity.permission.read` on `User:self` — auto-granted on first login)
+
+**Sequence:**
+1. Client calls `GET /authorization/effective-permissions` (self — no principal_user_id param).
+2. Server returns flat list of all permitted action/resource tuples for the calling user.
+   UI: Effective Permissions (Screen #48) — grouped by action category.
+
+---
+
+## WF-23: Browse Catalog (Customer)
+
+**Trigger:** Customer taps Catalog tab.
+**Actor:** Customer (requires `catalog.product.read` on `System:self-service` — auto-granted on first login)
+
+**Sequence:**
+1. Client calls `GET /catalog/products` (ACTIVE only, filtered by vendor or size if selected; paginated, cursor).
+   UI: Catalog — Product List (Screen #04) — product cards with vendor, size, price.
+2. User taps a product.
+   UI: Catalog — Product Detail (Screen #05) — price, vendor, size, "Add to Cart" button.
+3. Back navigation returns to product list.
+
+**Failure modes:**
+- Empty state: "No products available." (if all products are INACTIVE).
+- `AUTHENTICATION_REQUIRED` (401): Re-login prompt.
+
+---
+
+## WF-24: View Order History & Detail (Customer)
+
+**Trigger:** Customer taps My Orders tab.
+**Actor:** Customer (per-order `orders.self.read` grant auto-provisioned at order creation)
+
+**Sequence:**
+1. Client calls `GET /orders/my` (paginated, cursor; orders where `customer_user_id = actor`, newest-first).
+   UI: My Orders — Customer (Screen #09) — order cards with order_no, status badge, date, total.
+2. User taps an order.
+   UI: Order Detail — Customer (Screen #10) — full order with status, items, delivery address (redacted for own orders — customer sees full address), cancel button (if PENDING/CLAIMED/READY_FOR_PICKUP).
+3. Cancel entrypoint links to WF-13.
+
+**Failure modes:**
+- Empty state: "Browse the catalog to place your first order."
+- Terminal states: `DELIVERED`, `CUSTOMER_CANCELLED`, `DELIVERY_FAILED` — read-only, no actions.
+
+---
+
+## WF-25: View Claimed Orders (Outlet Operator)
+
+**Trigger:** Outlet Operator taps Claimed Orders tab.
+**Actor:** Outlet Operator (per-outlet grant on `Outlet::<outlet_id>`)
+
+**Sequence:**
+1. Client calls `GET /orders` (scoped to operator's outlet, status CLAIMED or READY_FOR_PICKUP, paginated).
+   UI: Claimed Orders (Screen #13) — list with order_no, status badge, total.
+2. User taps an order.
+   UI: Claimed Order Detail (Screen #14) — full order, delivery address, "Mark Ready" (if CLAIMED), "Cancel Claim" (if pre-pickup).
+3. Mark Ready → WF-04. Cancel Claim → WF-14.
+
+**Failure modes:**
+- Empty state: "No claimed orders."
+
+---
+
+## WF-26: View Inventory Stock Levels
+
+**Trigger:** Outlet Operator taps Inventory tab.
+**Actor:** Outlet Operator (requires `inventory.read` on `InventoryScope::<outlet_id>`)
+
+**Sequence:**
+1. Client calls `GET /outlets/{outlet_id}/inventory/lots` (paginated, cursor).
+   UI: Inventory — Stock Levels (Screen #22) — lots grouped by vendor × size × condition (FULL/EMPTY). Columns: on_hand, reserved, available.
+2. "Adjust Stock" shortcut links to WF-12 (Stock Adjustment). Back navigation.
+
+**Failure modes:**
+- Empty state: "No stock recorded for this outlet."
+- `OUTLET_NOT_ACTIVE` (409): Banner warning.
+
+---
+
+## WF-27: View Inventory Movement History
+
+**Trigger:** Outlet Operator taps Inventory → Movement History.
+**Actor:** Outlet Operator (requires `inventory.movement.read` on `InventoryScope::<outlet_id>`)
+
+**Sequence:**
+1. Client calls `GET /outlets/{outlet_id}/inventory/movements` (paginated, cursor; append-only, newest-first).
+   UI: Inventory — Movement History (Screen #23) — ledger rows: timestamp, movement type, vendor, size, delta, reason.
+
+**Failure modes:**
+- Empty state: "No movements recorded."
+
+---
+
+## WF-28: View Walk-In Sale History
+
+**Trigger:** Outlet Operator taps Walk-In Sale History.
+**Actor:** Outlet Operator (requires `cash.walkin_sale.read` on `CashScope::<outlet_id>`)
+
+**Sequence:**
+1. Client calls `GET /outlets/{outlet_id}/walk-in-sales` (paginated, cursor; newest-first).
+   UI: Walk-In Sale History (Screen #24b) — list with sale_no, date, total, payment status.
+
+**Failure modes:**
+- Empty state: "No walk-in sales recorded."
+
+---
+
+## WF-29: View Cash Receipts (Outlet Operator)
+
+**Trigger:** Outlet Operator taps Cash → Receipts.
+**Actor:** Outlet Operator (requires `cash.receipt.read` on `CashScope::<outlet_id>`)
+
+**Sequence:**
+1. Client calls `GET /outlets/{outlet_id}/cash-ledger` (paginated, cursor; filtered for receipt-type entries).
+   UI: Cash Receipts List (Screen #25) — receipt entries derived from cash ledger.
+2. User taps a receipt.
+   UI: Cash Receipt Detail (Screen #26) — receipt_id, amount, source_type, created_at.
+
+**Failure modes:**
+- Empty state: "No receipts."
+
+---
+
+## WF-30: View Cash Ledger (Outlet Operator / Cash Supervisor)
+
+**Trigger:** User taps Cash → Ledger.
+**Actor:** Outlet Operator or Cash Supervisor (requires `cash.ledger.read` on `CashScope::<outlet_id>`)
+
+**Sequence:**
+1. Client calls `GET /outlets/{outlet_id}/cash-ledger` (paginated, cursor; append-only, newest-first).
+   UI: Cash Ledger (Screen #31) — entry rows: entry type, delta, running balance, timestamp.
+
+**Failure modes:**
+- Empty state: "No ledger entries."
+
+---
+
+## WF-31: View In-Progress Tasks (Delivery Agent)
+
+**Trigger:** Delivery Agent taps My Tasks tab or app foreground.
+**Actor:** Delivery Agent (requires `fulfillment.my_tasks.read` on `User:self` — auto-granted on first login)
+
+**Sequence:**
+1. Client calls `GET /delivery/tasks/my` (paginated, cursor; returns ASSIGNED and PICKED_UP tasks).
+2. Client calls `GET /delivery/tasks/my/summary`.
+   UI: My Tasks — In-Progress (Screen #15b) — header with aggregate stats (task count by status, total cash collected, total empties returned). Task cards for ASSIGNED + PICKED_UP tasks.
+3. User taps a task.
+   UI: Task Detail (Screen #16) — links to WF-06 (Self-Assign & Pick Up), WF-07 (Complete Delivery), WF-08 (Fail Delivery).
+4. Pull-to-refresh or app foreground triggers reload of both endpoints.
+
+**Failure modes:**
+- Empty state: "No active tasks. Visit the Task Queue to pick up deliveries."
+- Error: Inline error banner with retry.
+
+---
+
+## WF-32: View Own Cash Reports & Receipts (Delivery Agent)
+
+**Trigger:** Delivery Agent taps Cash Reports tab.
+**Actor:** Delivery Agent (requires `cash.report.read` on `CashScope::<outlet_id>`)
+
+**Sequence:**
+1. Client calls `GET /delivery/cash-reports` (agent's own, paginated, cursor).
+   UI: Cash Reports List (Screen #29) — list with report date, status, total.
+2. User taps a submitted report.
+   UI: Cash Report — Submitted (Screen #28) — report detail with line items, status (SUBMITTED/ACCEPTED/REJECTED), total.
+3. User taps a receipt line item.
+   UI: Cash Receipt Detail (Screen #26) — receipt detail (own receipts only).
+
+**Failure modes:**
+- Empty state: "No reports submitted."
+
+---
+
+## WF-33: Manage Vendors (Catalog Administrator)
+
+**Trigger:** Catalog Administrator taps Catalog Admin → Vendors.
+**Actor:** Catalog Administrator (requires `catalog.vendor.create`, `catalog.vendor.update` on `System:catalog-admin`)
+
+**Sequence:**
+1. Client calls `GET /catalog/vendors` (all statuses visible to admin, paginated).
+   UI: Catalog Admin — Vendors (Screen #40) — list with vendor name, status (ACTIVE/INACTIVE).
+2. **Create vendor:** Tap "New Vendor" → Screen #41 (create mode). Fill name, brand fields. Client calls `POST /catalog/vendors` with `Idempotency-Key`. UI: Returns to vendor list, new vendor visible.
+3. **Edit vendor:** Tap vendor → Screen #41 (edit mode). Update fields. Client calls `PATCH /catalog/vendors/{vendor_id}` with `Idempotency-Key`. UI: Returns to vendor list.
+4. **Deactivate vendor:** From edit mode, toggle status to INACTIVE. `PATCH /catalog/vendors/{vendor_id}` with status INACTIVE.
+5. **Reactivate vendor:** From edit mode, toggle status to ACTIVE. `PATCH /catalog/vendors/{vendor_id}` with status ACTIVE.
+
+**Failure modes:**
+- `CATALOG_IN_USE` (409): Deactivating vendor with ACTIVE products blocked. UI: "Cannot deactivate. X active products still reference this vendor."
+- `CATALOG_VENDOR_EXISTS` (409): Duplicate vendor name on create. UI: "A vendor with this name already exists."
+
+---
+
+## WF-34: Manage Products (Catalog Administrator)
+
+**Trigger:** Catalog Administrator taps Catalog Admin → Products.
+**Actor:** Catalog Administrator (requires `catalog.product.create`, `catalog.product.update`, `catalog.price.update` on `System:catalog-admin`)
+
+**Sequence:**
+1. Client calls `GET /catalog/products` (all statuses visible to admin, paginated).
+   UI: Catalog Admin — Products (Screen #42) — list with product name, vendor, size, status filter.
+2. **Create product:** Tap "New Product" → Screen #43 (create mode). Select vendor, size (SegmentedControl from `GET /sizes` — immutable reference data), set initial price. Client calls `POST /catalog/products` + `POST /catalog/products/{product_id}/price` with `Idempotency-Key`. UI: Returns to product list.
+3. **Edit product:** Tap product → Screen #43 (edit mode). Update fields. Client calls `PATCH /catalog/products/{product_id}` with `Idempotency-Key`.
+4. **Update price:** From edit mode, update price field. Client calls `POST /catalog/products/{product_id}/price` (supersedes old ACTIVE price — old price becomes INACTIVE). UI: Returns to product list.
+5. **Deactivate product:** Toggle status to INACTIVE. Reactivate: requires ACTIVE vendor + ACTIVE size + one ACTIVE price.
+
+**Failure modes:**
+- `CATALOG_PRODUCT_SKU_EXISTS` (409): Duplicate vendor+size combination. UI: "A product for this vendor and size already exists."
+- `CATALOG_NOT_SELLABLE` (409): Reactivation blocked — missing active vendor/size/price. UI: "Cannot reactivate. Ensure vendor, size, and at least one price are active."
+
+---
+
+## WF-35: Create Outlet
+
+**Trigger:** Outlet Administrator taps "New Outlet" from Outlets List.
+**Actor:** Outlet Administrator (requires `outlets.create` on `System:outlets-admin`)
+
+**Sequence:**
+1. User taps "New Outlet".
+   UI: Outlet Create (Screen #38) — form: outlet_code, display_name, location fields.
+2. User fills form and taps "Create".
+   Client calls `POST /outlets` with `Idempotency-Key`.
+3. Server creates outlet with status DRAFT. Response: `Outlet` DTO.
+   UI: Navigate to Outlet Detail Admin (Screen #37) showing new outlet. Administrator may then activate the outlet (WF-37).
+
+**Failure modes:**
+- `OUTLET_CODE_EXISTS` (409): Duplicate outlet_code. UI: "An outlet with this code already exists."
+- `VALIDATION_FAILED` (400): Missing required fields. UI: Highlight invalid fields.
+
+---
+
+## WF-36: Update Outlet
+
+**Trigger:** Outlet Administrator taps "Edit" on Outlet Detail Admin.
+**Actor:** Outlet Administrator (requires `outlets.update` on `Outlet::<outlet_id>`)
+
+**Sequence:**
+1. User taps "Edit".
+   UI: Outlet Edit (Screen #39) — inline form with current field values.
+2. User modifies fields and taps "Save".
+   Client calls `PATCH /outlets/{outlet_id}` with `Idempotency-Key`.
+3. Server updates outlet fields, increments version. Response: `Outlet` DTO.
+   UI: Return to Outlet Detail Admin (Screen #37) with updated data.
+
+**Failure modes:**
+- `RESOURCE_VERSION_CONFLICT` (409): Concurrent update by another admin. UI: "Outlet updated by another session. Please refresh."
+- `OUTLET_CODE_EXISTS` (409): Code change conflicts with existing outlet. UI: "This outlet code is already in use."
+
+---
+
+## WF-37: Activate / Suspend Outlet
+
+**Trigger:** Outlet Administrator taps "Activate" or "Suspend" on Outlet Detail Admin.
+**Actor:** Outlet Administrator (requires `outlets.activate` / `outlets.suspend` on `Outlet::<outlet_id>`)
+
+**Sequence:**
+1. From Outlet Detail Admin (Screen #37), user taps "Activate".
+   UI: `@confirm_activate` — dialog "Activating will restore normal operations for this outlet."
+2. User confirms. Client calls `POST /outlets/{outlet_id}/activate` with `Idempotency-Key`.
+   UI: Outlet status → ACTIVE.
+3. **Suspend:** User taps "Suspend".
+   UI: `@confirm_suspend` — dialog "Suspending will prevent new orders from being placed at this outlet. Existing claimed orders and in-progress deliveries remain active. Continue?"
+4. User confirms. Client calls `POST /outlets/{outlet_id}/suspend` with `Idempotency-Key`.
+   UI: Outlet status → SUSPENDED.
+
+**Failure modes:**
+- `OUTLET_INVALID_STATUS_TRANSITION` (409): Action not permitted from current status (e.g., activating a CLOSED outlet). UI: "This action is not available for the current outlet status."
+
+---
+
+## WF-38: Close Outlet
+
+**Trigger:** Outlet Administrator taps "Close" on Outlet Detail Admin.
+**Actor:** Outlet Administrator (requires `outlets.close` on `Outlet::<outlet_id>`)
+
+**Sequence:**
+1. User taps "Close".
+   UI: `@close_blocker_check` (Screen #37) — checklist of blockers:
+   - "X pending orders" → link to Pending Pool (#11)
+   - "Y active claims" → link to Claimed Orders (#13)
+   - "Z unreconciled cash entries" → link to Cash Ledger (#31)
+   - "Force Close" button (destructive) enabled after user acknowledges remaining blockers.
+2. User taps "Force Close". Client calls `POST /outlets/{outlet_id}/close` with `Idempotency-Key`.
+3. Server marks outlet CLOSED (terminal — no reactivation in MVP).
+   UI: `@closed` — read-only outlet data. No actions available.
+
+**Failure modes:**
+- `OUTLET_CLOSURE_BLOCKED` (422): Unresolved blockers (enforced server-side). UI: "Cannot close. X pending orders, Y active claims, Z unreconciled cash entries must be resolved first."
+
+---
+
+## WF-39: Look Up User & View Detail (Permission Administrator)
+
+**Trigger:** Permission Administrator navigates to User Lookup.
+**Actor:** Permission Administrator (requires `identity.user.read` on `System:users-admin`)
+
+**Sequence:**
+1. Client presents User Lookup (Screen #44) — search by `cognito_sub` or `user_id` (exact match only in MVP; no partial/fuzzy/bulk).
+2. Admin enters search term and submits. Client calls `GET /users/lookup?cognito_sub=<sub>` or `GET /users/lookup?user_id=<id>`.
+3. On found: UI navigates to User Detail Admin (Screen #45) — loads user profile + `GET /authorization/effective-permissions?principal_user_id=<id>`. Shows display_name, phone, status, and current grants.
+4. From User Detail: Grant Permission (→ WF-41), Staff Offboard (→ WF-42), Staff Onboarding FAB (→ WF-16).
+
+**Failure modes:**
+- 404: "User not found. Ensure they have signed in at least once." (Lookup does not create or first-login provision the target.)
+
+---
+
+## WF-40: View Permission Grants List
+
+**Trigger:** Permission Administrator navigates to Permission Grants List.
+**Actor:** Permission Administrator (requires `identity.permission.read` on `System:authorization`)
+
+**Sequence:**
+1. Client calls `GET /authorization/grants` (paginated, cursor).
+   UI: Permission Grants List (Screen #46) — list with principal, action, resource, status (ACTIVE/REVOKED), created_at. REVOKED grants grayed out.
+2. Per ACTIVE grant: "Revoke" action → WF-17.
+3. "New Grant" FAB → WF-41 (Grant Single Permission).
+4. "Staff Onboarding" FAB → WF-16 (Staff Onboarding wizard, Screen #49).
+
+**Failure modes:**
+- Empty state: "No grants configured yet."
+
+---
+
+## WF-41: Grant Single Permission
+
+**Trigger:** Permission Administrator taps "New Grant" FAB or uses Grant Permission screen.
+**Actor:** Permission Administrator (requires `identity.permission.grant` on `System:authorization`)
+
+**Sequence:**
+1. Admin opens Grant Permission (Screen #47) — form: principal_type (User), principal_user_id, action_id, resource_type, resource_id.
+2. Admin fills form and taps "Grant".
+   Client calls `POST /authorization/grants` with `Idempotency-Key`.
+3. Server validates action/resource tuple against authorization catalog, writes deterministic policy document.
+4. Response: `PermissionGrant` DTO.
+   UI: Success confirmation. Return to Grants List (#46) or User Detail (#45).
+
+**Failure modes:**
+- `DUPLICATE_POLICY_GRANT` (409): Identical grant already ACTIVE. UI: "This permission is already granted."
+- `BUSINESS_RULE_VIOLATION` (422): Invalid action/resource tuple (not in catalog). UI: "Invalid permission combination."
+
+---
+
+## WF-42: Staff Offboard (Bulk Revoke + Delivery Agent Deactivation)
+
+**Trigger:** Permission Administrator taps "Offboard Staff" on User Detail Admin (Screen #45).
+**Actor:** Permission Administrator (requires `identity.permission.revoke` on `System:authorization`; `identity.delivery_agent.manage` on `System:delivery-agent-admin` if deactivating delivery profile)
+
+**Preconditions:**
+- Target user is not a service principal (blocked)
+- Target user has ≥1 ACTIVE grant
+
+**Sequence (5-step flow per Screen #50 inline design, §10):**
+1. **@review — Grant Checklist:** Client calls `GET /authorization/grants?principal_user_id=<id>`. UI renders ACTIVE grants as checkboxes grouped by action category. "Select All" toggle. "X of Y grants selected."
+2. **@review — Delivery Agent Check:** If `GET /delivery/agent-profiles/{user_id}` returns a profile: toggle "Also deactivate delivery agent profile?" (default on). Warning: "X in-progress deliveries will complete normally."
+3. **@confirming:** Summary: "Revoking X grants from [display_name]." + delivery agent impact. Warning for SUSPENDED users: "This user is suspended. Revoking grants is still allowed." "Revoke Access" CTA (destructive).
+4. **@executing:** Batch `DELETE /authorization/grants/{policy_id}` per selected grant. Each call with unique `Idempotency-Key`. If delivery agent deactivation selected: `PATCH /delivery/agent-profiles/{user_id}` with status INACTIVE.
+5. **@success — Verify:** Client calls `GET /authorization/effective-permissions?principal_user_id=<id>`. Should show only self-service grants. "Done" → return to User Detail Admin (#45).
+
+**Failure modes:**
+- `@partial_failure`: Some grants revoked, some failed (e.g., already REVOKED → 409 skip; forbidden → 403 stop). UI: list failures with per-item retry.
+- `USER_NOT_FOUND` (404): User deleted between load and execute. UI: error with retry.
