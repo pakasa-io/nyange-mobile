@@ -159,6 +159,7 @@ Order findings by severity (HIGH first).
 - **Deduplicate against the registries.** `findings-gaps.md` (GAP-01–16), `review-findings.md` (R1–14), and `patch-plan.md` already track known issues. If your finding overlaps one, cite the GAP/R ID in **Related:** and report only what the UX lens adds. Do not re-report a tracked gap as new.
 - **Collapse systemic issues.** If the same defect affects many screens (e.g. missing §11 entries), write ONE finding with the full affected-screen list — not one finding per screen.
 - **Touch only the output file.** Write `docs/core/ui-ux-review.md` and nothing else. Do not edit the KB documents, even for typos you're certain about — fixes go through the patch plan.
+- **Respect the MVP scope holds.** Per `AGENTS.md`, the following are deliberately on hold — do not flag their absence or recommend them: animations/motion design, per-screen analytics, i18n/localization, dark mode/theming, biometric auth, real-time transport (FCM-push-triggered refresh is the documented pattern), tablet/landscape layouts, custom cache-TTL policy. The Settings/About question (Dimension 10) remains legitimately open.
 - **Be actionable.** Every finding must include a concrete recommendation.
 - **Prioritise ruthlessly.** HIGH = blocks implementation or creates a broken user experience. MEDIUM = inconsistent or confusing but functional. LOW = cosmetic or edge-case.
 - **Don't re-review backend correctness.** If an API returns the wrong data, that's a backend concern. If the UI can't display that data coherently, that's a UX concern.
