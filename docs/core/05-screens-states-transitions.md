@@ -287,9 +287,11 @@ Deep Links (from push notifications):
 FCM data payload: `{ "type": "<EventType>", "reference_id": "<ulid>", "deep_link": "nyange://<screen>/<id>" }`.
 Resolution: notification tap → parse payload → cold app stores and routes after auth → warm app navigates directly.
 
-## Outlet Switcher
+## Outlet Switcher (UI pattern — not a screen)
 
-Persistent NavBar component for users with grants on >1 outlet. Replaces screen title with "Outlet Name ▼". Tap → bottom sheet listing all granted outlets (name + code). Select → reload outlet-scoped data. States: `@outlet_selected` ↔ `@switching`. `@no_outlet` when zero outlet grants. Excluded for Customer and Catalog Administrator actors.
+> The Outlet Switcher is a reusable NavBar UI pattern, not a standalone navigable screen. It has no screen number. Its states are documented in the Home / Dashboard (§11) entry and apply to every outlet-scoped screen that renders the NavBar. Implementers should treat it as a shared component that mounts in the NavBar when `granted_outlets.length > 1`.
+
+Persistent NavBar component for users with grants on >1 outlet. Replaces screen title with "Outlet Name ▼". Tap → bottom sheet listing all granted outlets (name + code). Select → reload outlet-scoped data. States: `@outlet_selected` (default — first granted outlet) ↔ `@switching` (bottom sheet open). `@no_outlet` when zero outlet grants (Home screen only). Excluded for Customer and Catalog Administrator actors.
 
 **Global insufficient-permissions pattern:** After login, call `GET /authorization/effective-permissions`. If only self-service grants exist, show dismissible Home banner: "You have customer access. Staff permissions are granted by your administrator."
 

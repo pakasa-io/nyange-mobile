@@ -18,7 +18,7 @@
 | R7 | ~~**MEDIUM**~~ ✅ RESOLVED | All 3 `[INFERRED]` markers validated and replaced: navigation now cites §9/ownership validation; screen #25 backed by cash ledger; color conventions documented as standard traffic-light mapping | 05 |
 | R8 | ~~**MEDIUM**~~ ✅ RESOLVED | Added WF-18 through WF-42 — 25 new workflow entries covering all screens. 42 total workflows. | 02 |
 | R9 | ~~**MEDIUM**~~ ✅ RESOLVED | Renumbered #15b→#51, #24b→#52 across all 7 files | 02, 03, 04, 05, sweep, findings, plan |
-| R10 | **MEDIUM** | Outlet Switcher has no screen number but is referenced as a component | 05 |
+| R10 | ~~**MEDIUM**~~ ✅ RESOLVED | Documented as UI pattern (not a screen), states attributed to Home/Dashboard §11 | 05 |
 | R11 | **LOW** | Inline design tables for #49/#50 leak into screen-inventory grep patterns | 05 |
 | R12 | **LOW** | `Cash Receipts List` (#25) marked `[INFERRED]` — no API endpoint confirmed | 05, 03 |
 | R13 | **LOW** | Navigation map doesn't include Staff Onboarding or Staff Offboard | 05 |
