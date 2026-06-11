@@ -206,12 +206,12 @@
 
 | Step | Action | API Call | States |
 |---|---|---|---|
-| 1 — User Lookup | Search by cognito_sub or user_id. On 404: "User not found. Ensure they have signed in at least once." On found: display_name, phone, status. "Continue" button. | `GET /users/lookup` | `@lookup` |
-| 2 — Recipe Selection | Load operational-access-recipes as labeled checkbox cards (recipe name, description, grant count). Multi-select. | (client-side from recipes doc) | `@recipe_selection` |
-| 3 — Grant Preview | Expand selected recipes into flat action→resource list. Show existing grants with "duplicate" badge (skipped by API). | `GET /authorization/grants` | `@review` |
-| 4 — Confirm | Summary: "Granting X permissions to [name] for outlet [outlet]." Warning if display_name is null. "Grant Permissions" CTA. | — | `@confirming` |
-| 5 — Delivery Eligibility | Visible only if delivery-agent recipe selected. If API available: form with display_name, phone, ACTIVE toggle. If not: info banner with skip. | (requires GAP-02 API) | `@submitting` |
-| 6 — Verify | Load effective permissions. Show granted permissions grouped by action category. "Done" → return to #46. | `GET /authorization/effective-permissions` | `@success` |
+| Step 1 — User Lookup | Search by cognito_sub or user_id. On 404: "User not found. Ensure they have signed in at least once." On found: display_name, phone, status. "Continue" button. | `GET /users/lookup` | `@lookup` |
+| Step 2 — Recipe Selection | Load operational-access-recipes as labeled checkbox cards (recipe name, description, grant count). Multi-select. | (client-side from recipes doc) | `@recipe_selection` |
+| Step 3 — Grant Preview | Expand selected recipes into flat action→resource list. Show existing grants with "duplicate" badge (skipped by API). | `GET /authorization/grants` | `@review` |
+| Step 4 — Confirm | Summary: "Granting X permissions to [name] for outlet [outlet]." Warning if display_name is null. "Grant Permissions" CTA. | — | `@confirming` |
+| Step 5 — Delivery Eligibility | Visible only if delivery-agent recipe selected. If API available: form with display_name, phone, ACTIVE toggle. If not: info banner with skip. | (requires GAP-02 API) | `@submitting` |
+| Step 6 — Verify | Load effective permissions. Show granted permissions grouped by action category. "Done" → return to #46. | `GET /authorization/effective-permissions` | `@success` |
 
 **Error states:** `@error` (API failure, inline retry), `@duplicate_grant` (all grants already exist — show info, allow confirmation anyway).
 
@@ -225,11 +225,11 @@
 
 | Step | Action | API Call | States |
 |---|---|---|---|
-| 1 — Grant Checklist | Load all active grants. Render as checkboxes grouped by action category. "Select All" toggle. "X of Y grants selected." | `GET /authorization/grants?user_id=` | `@review` |
-| 2 — Delivery Agent Check | Visible only if delivery agent profile exists. Toggle: "Also deactivate delivery agent profile?" (default on). Warn: "X in-progress deliveries will complete normally." | `GET /delivery/agent-profiles/{user_id}` (requires GAP-02 API) | `@review` |
-| 3 — Confirm | Summary: "Revoking X grants from [name]." + delivery agent impact. Warning for SUSPENDED users. Block for service principals. "Revoke Access" CTA (destructive). | — | `@confirming` |
-| 4 — Execute | Batch `DELETE /authorization/grants/{id}`. If delivery agent: `PATCH /delivery/agent-profiles/{user_id}` with status INACTIVE. Progress per grant. On 409 (already revoked): skip. On 403: stop. | `DELETE /authorization/grants/{id}`, `PATCH /delivery/agent-profiles/{user_id}` | `@executing` |
-| 5 — Verify | Load effective permissions — should show only self-service grants. "Done" → return to #45. | `GET /authorization/effective-permissions` | `@success` |
+| Step 1 — Grant Checklist | Load all active grants. Render as checkboxes grouped by action category. "Select All" toggle. "X of Y grants selected." | `GET /authorization/grants?user_id=` | `@review` |
+| Step 2 — Delivery Agent Check | Visible only if delivery agent profile exists. Toggle: "Also deactivate delivery agent profile?" (default on). Warn: "X in-progress deliveries will complete normally." | `GET /delivery/agent-profiles/{user_id}` (requires GAP-02 API) | `@review` |
+| Step 3 — Confirm | Summary: "Revoking X grants from [name]." + delivery agent impact. Warning for SUSPENDED users. Block for service principals. "Revoke Access" CTA (destructive). | — | `@confirming` |
+| Step 4 — Execute | Batch `DELETE /authorization/grants/{id}`. If delivery agent: `PATCH /delivery/agent-profiles/{user_id}` with status INACTIVE. Progress per grant. On 409 (already revoked): skip. On 403: stop. | `DELETE /authorization/grants/{id}`, `PATCH /delivery/agent-profiles/{user_id}` | `@executing` |
+| Step 5 — Verify | Load effective permissions — should show only self-service grants. "Done" → return to #45. | `GET /authorization/effective-permissions` | `@success` |
 
 **Error states:** `@error` (API failure on some grants — show partial success), `@partial_failure` (some revoked, some failed — list failures with retry per-item).
 

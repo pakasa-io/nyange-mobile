@@ -19,8 +19,8 @@
 | R8 | ~~**MEDIUM**~~ ✅ RESOLVED | Added WF-18 through WF-42 — 25 new workflow entries covering all screens. 42 total workflows. | 02 |
 | R9 | ~~**MEDIUM**~~ ✅ RESOLVED | Renumbered #15b→#51, #24b→#52 across all 7 files | 02, 03, 04, 05, sweep, findings, plan |
 | R10 | ~~**MEDIUM**~~ ✅ RESOLVED | Documented as UI pattern (not a screen), states attributed to Home/Dashboard §11 | 05 |
-| R11 | **LOW** | Inline design tables for #49/#50 leak into screen-inventory grep patterns | 05 |
-| R12 | **LOW** | `Cash Receipts List` (#25) marked `[INFERRED]` — no API endpoint confirmed | 05, 03 |
+| R11 | ~~**LOW**~~ ✅ RESOLVED | Inline design step rows prefixed with 'Step N —' — no collision with inventory table | 05 |
+| R12 | ~~**LOW**~~ ✅ RESOLVED | Resolved by R7 — [INFERRED] replaced with cash ledger backing; verified zero [INFERRED] remain | 05 |
 | R13 | **LOW** | Navigation map doesn't include Staff Onboarding or Staff Offboard | 05 |
 | R14 | **LOW** | Home/Dashboard (#03) has no UI state catalog entry | 05 |
 
